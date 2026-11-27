@@ -77,6 +77,10 @@ include_directories(
     modules/imu
     modules/daemon
     modules/message_center
+    modules/motor
+    modules/motor/pca9685
+    modules/motor/bm50
+    modules/motor/mg310
 )
 
 set(CORE_HAL_RTOS_SOURCES
@@ -160,6 +164,9 @@ set(MODULE_SOURCES
     modules/imu/ins_task.c
     modules/daemon/daemon.c
     modules/message_center/message_center.c
+    modules/motor/pca9685/pca9685.c
+    modules/motor/bm50/bm50_motor.c
+    modules/motor/mg310/mg310_motor.c
 )
 
 set(ASM_SOURCES
