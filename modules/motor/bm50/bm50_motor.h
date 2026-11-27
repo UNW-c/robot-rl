@@ -10,13 +10,11 @@
 #define BM50_MOTOR_CNT       4U
 #define BM50_PWM_DUTY_MAX    PCA9685_PWM_FULL_SCALE /* 12位PCA9685满量程: 4096 */
 
-/* BM50 反馈测量量(由modules/encoder更新) */
+/* BM50 反馈测量量(由modules/encoder更新,统一国际单位制弧度) */
 typedef struct
 {
-    float speed_rpm;        /* [RPM]   滤波后转速 */
-    float speed_aps;        /* [RPM]   兼容原命名(与speed_rpm同值) */
-    float speed_rad_s;      /* [rad/s] 角速度 */
-    float total_angle;      /* [deg]   累计输出轴角度 */
+    float speed_rad_s;      /* [rad/s] 滤波后输出轴角速度 */
+    float total_angle;      /* [rad]   累计输出轴角度 */
     int32_t total_round;    /* [rev]   累计圈数 */
     uint8_t speed_updated;  /* 1: 本周期完成了一次窗口测速更新 */
 } BM50_Motor_Measure_s;

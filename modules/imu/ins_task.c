@@ -176,12 +176,12 @@ static void IMU_Param_Correction(IMU_Param_t *param, float gyro[3], float accel[
         fabsf(param->Pitch - lastPitchOffset) > 0.001f ||
         fabsf(param->Roll - lastRollOffset) > 0.001f || param->flag)
     {
-        float cosYaw = arm_cos_f32(param->Yaw * DEGREE_2_RAD);
-        float cosPitch = arm_cos_f32(param->Pitch * DEGREE_2_RAD);
-        float cosRoll = arm_cos_f32(param->Roll * DEGREE_2_RAD);
-        float sinYaw = arm_sin_f32(param->Yaw * DEGREE_2_RAD);
-        float sinPitch = arm_sin_f32(param->Pitch * DEGREE_2_RAD);
-        float sinRoll = arm_sin_f32(param->Roll * DEGREE_2_RAD);
+        float cosYaw = arm_cos_f32(param->Yaw);
+        float cosPitch = arm_cos_f32(param->Pitch);
+        float cosRoll = arm_cos_f32(param->Roll);
+        float sinYaw = arm_sin_f32(param->Yaw);
+        float sinPitch = arm_sin_f32(param->Pitch);
+        float sinRoll = arm_sin_f32(param->Roll);
 
         c_11 = cosYaw * cosRoll + sinYaw * sinPitch * sinRoll;
         c_12 = cosPitch * sinYaw;
@@ -231,17 +231,14 @@ void QuaternionUpdate(float *q, float gx, float gy, float gz, float dt_step)
 
 void QuaternionToEularAngle(float *q, float *Yaw, float *Pitch, float *Roll)
 {
-    *Yaw = atan2f(2.0f * (q[0] * q[3] + q[1] * q[2]), 2.0f * (q[0] * q[0] + q[1] * q[1]) - 1.0f) * RAD_2_DEGREE;
-    *Pitch = atan2f(2.0f * (q[0] * q[1] + q[2] * q[3]), 2.0f * (q[0] * q[0] + q[3] * q[3]) - 1.0f) * RAD_2_DEGREE;
+    *Yaw = atan2f(2.0f * (q[0] * q[3] + q[1] * q[2]), 2.0f * (q[0] * q[0] + q[1] * q[1]) - 1.0f);
+    *Pitch = atan2f(2.0f * (q[0] * q[1] + q[2] * q[3]), 2.0f * (q[0] * q[0] + q[3] * q[3]) - 1.0f);
     float sin_r = float_constrain(2.0f * (q[0] * q[2] - q[1] * q[3]), -1.0f, 1.0f);
-    *Roll = asinf(sin_r) * RAD_2_DEGREE;
+    *Roll = asinf(sin_r);
 }
 
 void EularAngleToQuaternion(float Yaw, float Pitch, float Roll, float *q)
 {
-    Yaw *= DEGREE_2_RAD;
-    Pitch *= DEGREE_2_RAD;
-    Roll *= DEGREE_2_RAD;
     float cosPitch = arm_cos_f32(Pitch * 0.5f);
     float cosYaw = arm_cos_f32(Yaw * 0.5f);
     float cosRoll = arm_cos_f32(Roll * 0.5f);

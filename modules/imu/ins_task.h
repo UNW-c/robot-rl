@@ -15,10 +15,10 @@ typedef struct
 {
     float Gyro[3];       /* [rad/s] 角速度 */
     float Accel[3];      /* [m/s^2] 加速度 */
-    float Roll;          /* [deg]   横滚角 */
-    float Pitch;         /* [deg]   俯仰角 */
-    float Yaw;           /* [deg]   偏航角 */
-    float YawTotalAngle; /* [deg]   偏航累计角度 */
+    float Roll;          /* [rad]   横滚角 */
+    float Pitch;         /* [rad]   俯仰角 */
+    float Yaw;           /* [rad]   偏航角 */
+    float YawTotalAngle; /* [rad]   偏航累计角度 */
 } attitude_t;
 
 typedef struct

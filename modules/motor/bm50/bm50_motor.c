@@ -12,10 +12,8 @@ static void SyncBM50MeasureFromEncoder(BM50MotorInstance *motor)
         return;
 
     EncoderModuleUpdate(motor->encoder);
-    motor->measure.speed_rpm = motor->encoder->measure.speed_rpm;
-    motor->measure.speed_aps = motor->encoder->measure.speed_rpm;
     motor->measure.speed_rad_s = motor->encoder->measure.speed_rad_s;
-    motor->measure.total_angle = motor->encoder->measure.total_angle_deg;
+    motor->measure.total_angle = motor->encoder->measure.total_angle_rad;
     motor->measure.total_round = motor->encoder->measure.total_round;
     motor->measure.speed_updated = motor->encoder->measure.speed_updated;
 }
@@ -128,7 +126,7 @@ void BM50MotorControl(void)
                 if (setting->speed_feedback_source == OTHER_FEED && controller->other_speed_feedback_ptr != NULL)
                     pid_measure = *controller->other_speed_feedback_ptr;
                 else
-                    pid_measure = measure->speed_rpm;
+                    pid_measure = measure->speed_rad_s;
 
                 pid_ref = PIDCalculate(&controller->speed_PID, pid_measure, pid_ref);
             }

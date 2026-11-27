@@ -47,7 +47,7 @@ EncoderModuleInstance *EncoderModuleRegister(Encoder_Module_Init_Config_s *confi
     ins->reverse_flag = config->reverse_flag;
     ins->speed_window_s = (config->speed_window_s > 0.0f) ? config->speed_window_s : ENCODER_DEFAULT_WINDOW_S;
     ins->speed_lpf_rc_s = (config->speed_lpf_rc_s > 0.0f) ? config->speed_lpf_rc_s : 0.0f;
-    ins->speed_deadband_rpm = (config->speed_deadband_rpm > 0.0f) ? config->speed_deadband_rpm : 0.0f;
+    ins->speed_deadband_rad_s = (config->speed_deadband_rad_s > 0.0f) ? config->speed_deadband_rad_s : 0.0f;
     ins->max_ticks_per_s = (config->max_ticks_per_s > 0.0f) ? config->max_ticks_per_s : 0.0f;
 
     DWT_GetDeltaT(&ins->last_dwt_cnt);
@@ -93,7 +93,6 @@ void EncoderModuleUpdate(EncoderModuleInstance *ins)
     /* 整数无损累计总脉冲,消除float大数累加漂移 */
     ins->measure.total_ticks += (int64_t)delta_ticks;
     float total_rev = (float)ins->measure.total_ticks / ins->counts_per_rev;
-    ins->measure.total_angle_deg = total_rev * 360.0f;
     ins->measure.total_angle_rad = total_rev * PI2;
     ins->measure.total_round = (int32_t)total_rev;
 
@@ -104,25 +103,23 @@ void EncoderModuleUpdate(EncoderModuleInstance *ins)
     if (ins->window_elapsed_s >= ins->speed_window_s)
     {
         float rev_per_s = ((float)ins->window_ticks / ins->counts_per_rev) / ins->window_elapsed_s;
-        float speed_rpm = rev_per_s * 60.0f;
+        float speed_rad_s = rev_per_s * PI2;
 
-        if (ins->speed_deadband_rpm > 0.0f && fabsf(speed_rpm) < ins->speed_deadband_rpm)
-            speed_rpm = 0.0f;
+        if (ins->speed_deadband_rad_s > 0.0f && fabsf(speed_rad_s) < ins->speed_deadband_rad_s)
+            speed_rad_s = 0.0f;
 
-        ins->measure.raw_speed_rpm = speed_rpm;
+        ins->measure.raw_speed_rad_s = speed_rad_s;
 
         if (ins->speed_lpf_rc_s > 0.0f)
         {
             float alpha = ins->window_elapsed_s / (ins->speed_lpf_rc_s + ins->window_elapsed_s);
-            ins->measure.speed_rpm += alpha * (speed_rpm - ins->measure.speed_rpm);
+            ins->measure.speed_rad_s += alpha * (speed_rad_s - ins->measure.speed_rad_s);
         }
         else
         {
-            ins->measure.speed_rpm = speed_rpm;
+            ins->measure.speed_rad_s = speed_rad_s;
         }
 
-        ins->measure.speed_dps = ins->measure.speed_rpm * RPM_2_ANGLE_PER_SEC;
-        ins->measure.speed_rad_s = ins->measure.speed_rpm * RPM_2_RAD_PER_SEC;
         ins->measure.speed_updated = 1U;
 
         ins->window_ticks = 0;

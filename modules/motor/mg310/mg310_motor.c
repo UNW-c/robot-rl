@@ -13,10 +13,8 @@ static void SyncMG310MeasureFromEncoder(MG310MotorInstance *motor)
         return;
 
     EncoderModuleUpdate(motor->encoder);
-    motor->measure.speed_rpm = motor->encoder->measure.speed_rpm;
-    motor->measure.speed_aps = motor->encoder->measure.speed_rpm;
     motor->measure.speed_rad_s = motor->encoder->measure.speed_rad_s;
-    motor->measure.total_angle = motor->encoder->measure.total_angle_deg;
+    motor->measure.total_angle = motor->encoder->measure.total_angle_rad;
     motor->measure.total_round = motor->encoder->measure.total_round;
     motor->measure.speed_updated = motor->encoder->measure.speed_updated;
 }
@@ -198,7 +196,7 @@ void MG310MotorControl(void)
                     /* 编码器测速窗口更新时刷新速度环,避免同一帧旧速度重复积分 */
                     if (motor->encoder == NULL || measure->speed_updated)
                     {
-                        pid_measure = measure->speed_rpm;
+                        pid_measure = measure->speed_rad_s;
                         pid_ref = PIDCalculate(&controller->speed_PID, pid_measure, pid_ref);
                     }
                     else
@@ -222,11 +220,11 @@ void MG310MotorControl(void)
 
         /* 库仑摩擦前馈补偿(仅在使能闭环且目标超过触发阈值时叠加) */
         if (motor->stop_flag == MOTOR_ENALBED &&
-            motor->feedforward_trigger_rpm > 0.1f &&
-            fabsf(pid_ref_original) >= motor->feedforward_trigger_rpm &&
-            motor->feedforward_rpm > 0.1f)
+            motor->feedforward_trigger_rad_s > 0.01f &&
+            fabsf(pid_ref_original) >= motor->feedforward_trigger_rad_s &&
+            motor->feedforward_rad_s > 0.01f)
         {
-            float ff_pwm = motor->feedforward_rpm * (float)MG310_PWM_DUTY_MAX / MG310_FF_RPM_FULL_SCALE;
+            float ff_pwm = motor->feedforward_rad_s * (float)MG310_PWM_DUTY_MAX / MG310_FF_RAD_S_FULL_SCALE;
             if (pid_ref_original > 0.0f)
                 pid_ref += ff_pwm;
             else

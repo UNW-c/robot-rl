@@ -1,4 +1,5 @@
 #include "QuaternionEKF.h"
+#include "general_def.h"
 
 QEKF_INS_t QEKF_INS;
 
@@ -144,23 +145,21 @@ void IMU_QuaternionEKF_Update(float gx, float gy, float gz, float ax, float ay, 
     QEKF_INS.GyroBias[2] = 0.0f;
 
     QEKF_INS.Yaw = atan2f(2.0f * (QEKF_INS.q[0] * QEKF_INS.q[3] + QEKF_INS.q[1] * QEKF_INS.q[2]),
-                          2.0f * (QEKF_INS.q[0] * QEKF_INS.q[0] + QEKF_INS.q[1] * QEKF_INS.q[1]) - 1.0f) *
-                   57.295779513f;
+                          2.0f * (QEKF_INS.q[0] * QEKF_INS.q[0] + QEKF_INS.q[1] * QEKF_INS.q[1]) - 1.0f);
     QEKF_INS.Pitch = atan2f(2.0f * (QEKF_INS.q[0] * QEKF_INS.q[1] + QEKF_INS.q[2] * QEKF_INS.q[3]),
-                            2.0f * (QEKF_INS.q[0] * QEKF_INS.q[0] + QEKF_INS.q[3] * QEKF_INS.q[3]) - 1.0f) *
-                     57.295779513f;
+                            2.0f * (QEKF_INS.q[0] * QEKF_INS.q[0] + QEKF_INS.q[3] * QEKF_INS.q[3]) - 1.0f);
     float sin_roll = -2.0f * (QEKF_INS.q[1] * QEKF_INS.q[3] - QEKF_INS.q[0] * QEKF_INS.q[2]);
     if (sin_roll > 1.0f)
         sin_roll = 1.0f;
     else if (sin_roll < -1.0f)
         sin_roll = -1.0f;
-    QEKF_INS.Roll = asinf(sin_roll) * 57.295779513f;
+    QEKF_INS.Roll = asinf(sin_roll);
 
-    if (QEKF_INS.Yaw - QEKF_INS.YawAngleLast > 180.0f)
+    if (QEKF_INS.Yaw - QEKF_INS.YawAngleLast > PI)
         QEKF_INS.YawRoundCount--;
-    else if (QEKF_INS.Yaw - QEKF_INS.YawAngleLast < -180.0f)
+    else if (QEKF_INS.Yaw - QEKF_INS.YawAngleLast < -PI)
         QEKF_INS.YawRoundCount++;
-    QEKF_INS.YawTotalAngle = 360.0f * QEKF_INS.YawRoundCount + QEKF_INS.Yaw;
+    QEKF_INS.YawTotalAngle = PI2 * (float)QEKF_INS.YawRoundCount + QEKF_INS.Yaw;
     QEKF_INS.YawAngleLast = QEKF_INS.Yaw;
     QEKF_INS.UpdateCount++;
 }

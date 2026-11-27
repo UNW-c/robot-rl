@@ -15,16 +15,14 @@
 #define MG310_PWM_DUTY_MAX     PCA9685_PWM_FULL_SCALE /* 12位PCA9685满量程: 4096 */
 
 /* 默认参考常量: 13线 * 4倍频 * 20减速比 = 1040 ticks/输出轴圈(按实车编码器配置覆盖) */
-#define MG310_DEFAULT_CNT_PER_REV 1040.0f
-#define MG310_FF_RPM_FULL_SCALE   400.0f /* [RPM] 库仑摩擦前馈换算满量程转速基准 */
+#define MG310_DEFAULT_CNT_PER_REV   1040.0f
+#define MG310_FF_RAD_S_FULL_SCALE   41.887902f /* [rad/s] 库仑摩擦前馈换算满量程基准(400 RPM) */
 
-/* MG310 反馈测量量(由modules/encoder更新) */
+/* MG310 反馈测量量(由modules/encoder更新,统一国际单位制弧度) */
 typedef struct
 {
-    float speed_rpm;        /* [RPM]   滤波后转速 */
-    float speed_aps;        /* [RPM]   兼容原命名(与speed_rpm同值) */
-    float speed_rad_s;      /* [rad/s] 角速度 */
-    float total_angle;      /* [deg]   累计输出轴角度 */
+    float speed_rad_s;      /* [rad/s] 滤波后输出轴角速度 */
+    float total_angle;      /* [rad]   累计输出轴角度 */
     int32_t total_round;    /* [rev]   累计圈数 */
     uint8_t speed_updated;  /* 1: 本周期完成了一次窗口测速更新 */
 } MG310_Motor_Measure_s;
@@ -50,9 +48,9 @@ typedef struct
     uint8_t driver_type;      /* MG310_DRIVER_DRV8701 或 MG310_DRIVER_TB6612 */
     uint8_t ph_reverse;       /* 1: 反转PH极性或交换IN1/IN2 */
 
-    float feedforward_rpm;         /* [RPM] 库仑摩擦补偿等效转速 */
-    float feedforward_trigger_rpm; /* [RPM] 前馈触发阈值 */
-    float applied_pwm;             /* [-4096, 4096] 实际输出带符号控制量 */
+    float feedforward_rad_s;         /* [rad/s] 库仑摩擦补偿等效角速度 */
+    float feedforward_trigger_rad_s; /* [rad/s] 前馈触发阈值 */
+    float applied_pwm;               /* [-4096, 4096] 实际输出带符号控制量 */
 } MG310MotorInstance;
 
 /* MG310 电机初始化配置 */

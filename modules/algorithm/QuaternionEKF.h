@@ -33,11 +33,11 @@ typedef struct
     float accl_norm;
     float AdaptiveGainScale;
 
-    float Roll;
-    float Pitch;
-    float Yaw;
+    float Roll;          /* [rad] 横滚角 */
+    float Pitch;         /* [rad] 俯仰角 */
+    float Yaw;           /* [rad] 偏航角 */
 
-    float YawTotalAngle;
+    float YawTotalAngle; /* [rad] 偏航累计角度 */
 
     float Q1;
     float Q2;
