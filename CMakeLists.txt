@@ -45,6 +45,7 @@ add_link_options(
 add_definitions(
     -DUSE_HAL_DRIVER
     -DSTM32F103xB
+    -DARM_MATH_CM3
 )
 
 include_directories(
@@ -56,6 +57,7 @@ include_directories(
     Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM3
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/CMSIS/Include
+    Drivers/CMSIS/DSP/Include
     Middlewares/Third_Party/SEGGER/RTT
     Middlewares/Third_Party/SEGGER/Config
     bsp
@@ -68,6 +70,13 @@ include_directories(
     bsp/gpio
     bsp/flash
     bsp/encoder
+    modules
+    modules/algorithm
+    modules/encoder
+    modules/BMI088
+    modules/imu
+    modules/daemon
+    modules/message_center
 )
 
 set(CORE_HAL_RTOS_SOURCES
@@ -127,6 +136,32 @@ set(BSP_SOURCES
     bsp/encoder/bsp_encoder.c
 )
 
+set(CMSIS_DSP_SOURCES
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_init_f32.c
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_add_f32.c
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_sub_f32.c
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_mult_f32.c
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_trans_f32.c
+    Drivers/CMSIS/DSP/Source/MatrixFunctions/arm_mat_inverse_f32.c
+    Drivers/CMSIS/DSP/Source/FastMathFunctions/arm_sin_f32.c
+    Drivers/CMSIS/DSP/Source/FastMathFunctions/arm_cos_f32.c
+    Drivers/CMSIS/DSP/Source/CommonTables/arm_common_tables.c
+)
+
+set(MODULE_SOURCES
+    modules/algorithm/controller.c
+    modules/algorithm/user_lib.c
+    modules/algorithm/kalman_filter.c
+    modules/algorithm/QuaternionEKF.c
+    modules/algorithm/crc8.c
+    modules/algorithm/crc16.c
+    modules/encoder/encoder.c
+    modules/BMI088/bmi088.c
+    modules/imu/ins_task.c
+    modules/daemon/daemon.c
+    modules/message_center/message_center.c
+)
+
 set(ASM_SOURCES
     startup_stm32f103xb.s
     Middlewares/Third_Party/SEGGER/RTT/SEGGER_RTT_ASM_ARMv7M.s
@@ -143,7 +178,7 @@ else()
     add_compile_options(-Og -g -gdwarf-2)
 endif()
 
-add_executable(${PROJECT_NAME}.elf ${CORE_HAL_RTOS_SOURCES} ${BSP_SOURCES} ${ASM_SOURCES} ${LINKER_SCRIPT})
+add_executable(${PROJECT_NAME}.elf ${CORE_HAL_RTOS_SOURCES} ${BSP_SOURCES} ${CMSIS_DSP_SOURCES} ${MODULE_SOURCES} ${ASM_SOURCES} ${LINKER_SCRIPT})
 target_link_libraries(${PROJECT_NAME}.elf c m nosys)
 
 add_custom_command(
