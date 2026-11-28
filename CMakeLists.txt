@@ -48,6 +48,17 @@ add_definitions(
     -DARM_MATH_CM3
 )
 
+# 主/从板型编译开关: -DROBOT_BOARD=MASTER (默认) 或 -DROBOT_BOARD=SLAVE
+set(ROBOT_BOARD "MASTER" CACHE STRING "Board role: MASTER (4xBM50+IMU) or SLAVE (4xMG310)")
+set_property(CACHE ROBOT_BOARD PROPERTY STRINGS "MASTER" "SLAVE")
+if("${ROBOT_BOARD}" STREQUAL "SLAVE")
+    add_definitions(-DROBOT_BOARD_SLAVE)
+    message(STATUS "Building robot_mcu firmware for: SLAVE (4x MG310 + CAN feedback)")
+else()
+    add_definitions(-DROBOT_BOARD_MASTER)
+    message(STATUS "Building robot_mcu firmware for: MASTER (4x BM50 + BMI088 + Host UART)")
+endif()
+
 include_directories(
     Core/Inc
     Drivers/STM32F1xx_HAL_Driver/Inc
@@ -82,6 +93,10 @@ include_directories(
     modules/motor/bm50
     modules/motor/mg310
     modules/master_machine
+    modules/can_comm
+    app
+    app/cmd
+    app/chassis
 )
 
 set(CORE_HAL_RTOS_SOURCES
@@ -169,6 +184,13 @@ set(MODULE_SOURCES
     modules/motor/bm50/bm50_motor.c
     modules/motor/mg310/mg310_motor.c
     modules/master_machine/master_process.c
+    modules/can_comm/can_comm.c
+)
+
+set(APP_SOURCES
+    app/robot.c
+    app/cmd/robot_cmd.c
+    app/chassis/chassis.c
 )
 
 set(ASM_SOURCES
@@ -184,10 +206,11 @@ elseif("${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo")
 elseif("${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
     add_compile_options(-Os)
 else()
-    add_compile_options(-Og -g -gdwarf-2)
+    # STM32F103C8Tx Flash 仅 64 KB, Debug 模式下采用 -Os 兼顾体积与完整 DWARF 调试符号
+    add_compile_options(-Os -g -gdwarf-2)
 endif()
 
-add_executable(${PROJECT_NAME}.elf ${CORE_HAL_RTOS_SOURCES} ${BSP_SOURCES} ${CMSIS_DSP_SOURCES} ${MODULE_SOURCES} ${ASM_SOURCES} ${LINKER_SCRIPT})
+add_executable(${PROJECT_NAME}.elf ${CORE_HAL_RTOS_SOURCES} ${BSP_SOURCES} ${CMSIS_DSP_SOURCES} ${MODULE_SOURCES} ${APP_SOURCES} ${ASM_SOURCES} ${LINKER_SCRIPT})
 target_link_libraries(${PROJECT_NAME}.elf c m nosys)
 
 add_custom_command(
