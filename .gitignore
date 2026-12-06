@@ -1,0 +1,14 @@
+# 临时截图与本地备份
+sch_p1_view.png
+robot-rl-pcb_copy_backup/
+*.bak
+
+# 日志与缓存
+*.log
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
