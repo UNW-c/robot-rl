@@ -11,7 +11,8 @@ import mujoco.viewer
 import torch
 from stable_baselines3 import PPO
 
-from .environment import POSES, RightingEnv, Settings
+from .curriculum import policy_env
+from .environment import POSES, Settings
 
 
 class LiveViewer(gym.Wrapper):
@@ -83,7 +84,7 @@ def main():
     torch.set_num_threads(1)
     cfg = json.loads((args.run / 'settings.json').read_text(encoding='utf-8'))
     policy = PPO.load(args.run / 'ppo.zip', device='cpu')
-    env = LiveViewer(RightingEnv(Settings.from_saved(cfg)), f'PPO   Seed {args.seed}', args.speed)
+    env = LiveViewer(policy_env(Settings.from_saved(cfg)), f'PPO   Seed {args.seed}', args.speed)
     try:
         while env.window.is_running():
             obs, _ = env.reset(seed=args.seed, options={'pose': args.pose})

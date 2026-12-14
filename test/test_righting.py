@@ -93,7 +93,23 @@ class RightingTests(unittest.TestCase):
             if i == 0:
                 self.assertTrue(np.all(env.data.qvel[6:] * [1, -1] > 0))
             peak = np.maximum(peak, np.abs(env.data.qfrc_actuator[6:]))
-        np.testing.assert_allclose(peak, [0.060, 0.060], atol=1e-12, rtol=0)
+        self.assertTrue(np.all(peak <= 0.423 + 1e-12))
+        self.assertTrue(np.all(peak > 0.060))
+
+    def test_peak_training_and_historical_replay(self):
+        old = {'include_attitude': True, 'push_ms': 80}
+        for cfg, cap in [(Settings(), 0.423), (Settings.from_saved(old), 0.060),
+                         (Settings.from_saved(old, resume_training=True), 0.423)]:
+            env = RightingEnv(cfg)
+            np.testing.assert_allclose(np.rad2deg(env.limits), [110, 120])
+            for sign in (-1, 1):
+                # A large tracking error requests more torque than either limit permits.
+                mj.mj_resetData(env.model, env.data)
+                env.data.qpos[2] = 1
+                env.data.act[:] = env.data.ctrl[:] = sign * env.limits
+                mj.mj_step(env.model, env.data)
+                np.testing.assert_allclose(env.data.qfrc_actuator[6:], [sign * cap] * 2,
+                                           atol=1e-12, rtol=0)
 
     def test_hold_and_timeout(self):
         env = RightingEnv(Settings(episode_ms=1100))

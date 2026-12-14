@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from stable_baselines3 import PPO
 
+from .curriculum import policy_env
 from .environment import POSES, RightingEnv, Settings
 
 
@@ -42,7 +43,7 @@ def catalog():
             continue
         result[path.name] = {'ready': (path / 'ppo.zip').is_file(),
                              'historical': 'push_ms' not in config,
-                             'inputs': 11 if config.get('include_attitude') else 8,
+                             'inputs': 17 if config.get('curriculum') else 11 if config.get('include_attitude') else 8,
                              'response': config['response_ms']}
     return result
 
@@ -75,7 +76,7 @@ class Recorder:
     def __init__(self, run):
         folder = RUNS / run
         settings = json.loads((folder / 'settings.json').read_text(encoding='utf-8'))
-        self.env = RightingEnv(Settings.from_saved(settings))
+        self.env = policy_env(Settings.from_saved(settings))
         self.policy = PPO.load(folder / 'ppo.zip', device='cpu')
         self.model = self.env.model
         self.mesh_ids = [int(np.flatnonzero(self.model.geom_dataid == i)[0])
@@ -135,6 +136,7 @@ class Recorder:
                 if done or timeout:
                     frames.append(self._frame(e.data, e.elapsed))
                     return {'frames': frames, 'success': bool(done), 'period': period,
+                            'torque_limit_nm': e.cfg.torque_limit_nm,
                             'best': info['best_tilt_deg'], 'hold': e.cfg.hold_ms}
 
 

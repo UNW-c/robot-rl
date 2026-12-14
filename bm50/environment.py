@@ -8,11 +8,13 @@ import mujoco as mj
 import numpy as np
 
 
-MODEL = Path(__file__).resolve().parents[1] / 'models/bm50_r4/self_rising_bm50.xml'
+MODEL_DIR = Path(__file__).resolve().parents[1] / 'models/bm50_r4'
 # Names follow the legacy rotation axes, not the horizontal force axes.
 PUSH_XY = {'x90': (0, -1), 'x-90': (0, 1), 'y90': (1, 0), 'y-90': (-1, 0)}
 POSES = tuple(PUSH_XY)
 RATED_NM = 0.060
+PEAK_NM = 0.423
+MODEL_FILES = {RATED_NM: 'self_rising_bm50.xml', PEAK_NM: 'self_rising_bm50_peak.xml'}
 REMAINING_ERROR = 0.05
 GYRO_SCALE_RAD_S = 10.0
 GRAVITY_M_S2 = 9.81
@@ -36,11 +38,19 @@ class Settings:
     kp: float = 1.0
     kv: float = 0.02
     jitter_deg: float = 2.0
+    torque_limit_nm: float = PEAK_NM
+    curriculum: bool = False
+    home_deg: float = 5.0
 
     @classmethod
-    def from_saved(cls, saved):
+    def from_saved(cls, saved, *, resume_training=False):
         config = dict(saved)
         config.setdefault('include_attitude', False)
+        # Older runs used the rated model. Only migrate them when training again.
+        if resume_training:
+            config['torque_limit_nm'] = PEAK_NM
+        else:
+            config.setdefault('torque_limit_nm', RATED_NM)
         if 'push_ms' not in config:
             # Legacy reset_ms was a free-fall delay, not upright settling time.
             config.pop('reset_ms', None)
@@ -55,8 +65,11 @@ def imu_up_from_euler(roll_deg: float, pitch_deg: float) -> np.ndarray:
 
 def position_model(cfg: Settings) -> mj.MjModel:
     # Keep the original XML usable by the passive C baseline.
-    root = ET.parse(MODEL).getroot()
-    root.find('compiler').set('meshdir', str(MODEL.parent / 'meshes'))
+    limit = cfg.torque_limit_nm
+    if limit not in MODEL_FILES:
+        raise ValueError(f'No BM50 model for torque limit {limit} N·m')
+    root = ET.parse(MODEL_DIR / MODEL_FILES[limit]).getroot()
+    root.find('compiler').set('meshdir', str(MODEL_DIR / 'meshes'))
     # An isolated step reaches 95% of the requested reference at response_ms.
     timeconst = -cfg.response_ms / (1000 * np.log(REMAINING_ERROR))
     for motor in root.findall('actuator/motor'):
@@ -67,9 +80,9 @@ def position_model(cfg: Settings) -> mj.MjModel:
     model = mj.MjModel.from_xml_string(ET.tostring(root, encoding='unicode'))
     model.actuator_actearly[:] = True  # Use the updated reference on the very first physics step.
     if not (model.nu == 2 and model.actuator_forcelimited.all()
-            and np.all(model.actuator_forcerange == [-RATED_NM, RATED_NM])
+            and np.all(model.actuator_forcerange == [-limit, limit])
             and np.all(model.actuator_gear[:, 0] == 1)):
-        raise ValueError('Expected two unit-gear actuators limited to rated torque')
+        raise ValueError(f'Expected two unit-gear actuators limited to ±{limit} N·m')
     return model
 
 
@@ -138,6 +151,9 @@ class RightingEnv(gym.Env):
                 return {'pose': self.pose, 'push_n': force, 'tilt_deg': tilt}
         raise RuntimeError(f'No valid grounded side fall for {self.pose}; check push settings')
 
+    def _initial_state(self, opts, jitter):
+        return self._push_to_side(jitter)
+
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         opts = options or {}
@@ -145,12 +161,12 @@ class RightingEnv(gym.Env):
         if self.pose not in self.poses:
             raise ValueError(self.pose)
         jitter = np.deg2rad(opts.get('jitter_deg', self.cfg.jitter_deg))
-        info = self._push_to_side(jitter)
+        info = self._initial_state(opts, jitter)
         self.elapsed = self.held = 0
         self.best_up = float(np.clip(self.data.xmat[self.base, 8], -1, 1))
         return self._observe(), info
 
-    def step(self, action):
+    def _advance(self, action):
         cfg, d = self.cfg, self.data
         command = np.asarray(action, dtype=np.float64)
         if command.shape != (2,) or not np.isfinite(command).all():
@@ -163,6 +179,11 @@ class RightingEnv(gym.Env):
         tilt = float(np.degrees(np.arccos(up)))
         progress = max(0.0, up - self.best_up)
         self.best_up = max(self.best_up, up)
+        return up, tilt, progress
+
+    def step(self, action):
+        cfg, d = self.cfg, self.data
+        up, tilt, progress = self._advance(action)
         on_base = tilt <= cfg.tilt_deg and self._base_contact()
         steady = on_base and np.linalg.norm(d.qvel[3:6]) <= cfg.max_spin
         self.held = self.held + cfg.period_ms if steady else 0

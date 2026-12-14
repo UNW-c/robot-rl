@@ -12,6 +12,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.monitor import Monitor
 
+from .curriculum import policy_env
 from .environment import POSES, RightingEnv, Settings
 
 
@@ -19,7 +20,7 @@ log = logging.getLogger(__name__)
 
 
 def evaluate(policy, cfg, repeats, seed, output):
-    env = RightingEnv(cfg)
+    env = policy_env(cfg)
     with output.open('x', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream)
         writer.writerow(['policy', 'pose', 'seed', 'success', 'best_tilt_deg', 'final_tilt_deg'])
@@ -68,13 +69,16 @@ def main():
         saved = json.loads((previous / 'settings.json').read_text(encoding='utf-8'))
         if 'delay_ms' in saved:
             parser.error('Legacy delayed policies are incompatible with the current sensor inputs.')
-        cfg = Settings.from_saved(saved)
+        cfg = Settings.from_saved(saved, resume_training=args.resume is not None)
+        if cfg.curriculum and args.resume:
+            parser.error('Use python -m bm50.parallel --resume RUN for curriculum policies')
     else:
         cfg = Settings() if args.response_ms is None else Settings(response_ms=args.response_ms)
     poses = POSES if args.pose == 'all' else (args.pose,)
     env = RightingEnv(cfg, poses)
     args.out.mkdir(parents=True, exist_ok=False)
     log.info('Output: %s', args.out.resolve())
+    log.info('A0/A1 torque limit: +/-%.3f N m', cfg.torque_limit_nm)
     (args.out / 'settings.json').write_text(json.dumps(asdict(cfg), indent=2), encoding='utf-8')
     (args.out / 'run.json').write_text(json.dumps(vars(args), default=str, indent=2), encoding='utf-8')
     if args.eval:

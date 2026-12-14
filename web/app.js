@@ -122,7 +122,7 @@ function traces(){
   const frames=clip.frames;
   plot($('tiltPlot'),[{data:frames.map(f=>f.tilt),color:teal}],0,180,index);
   const angle=mode==='angle';
-  const bound=angle?125:0.065;
+  const bound=angle?125:clip.torque_limit_nm*1.08;
   for(const axis of [0,1]){
     const lines=[{data:frames.map(f=>f[mode][axis]),color:axis?orange:teal}];
     if(angle)lines.push({data:frames.map(f=>f.target[axis]),color:'#8a99aa',dash:true});
@@ -130,7 +130,7 @@ function traces(){
     const f=frames[index];
     $('read'+axis).textContent=angle?`${f.angle[axis].toFixed(1)}° / ${f.target[axis].toFixed(1)}°`:`${f.torque[axis].toFixed(4)} N·m`;
   }
-  $('legend').textContent=angle?'实线：当前位置　 虚线：目标位置':'额定上限 ±0.060 N·m';
+  $('legend').textContent=angle?'实线为当前位置，虚线为目标位置':`力矩上限 ±${clip.torque_limit_nm.toFixed(3)} N·m`;
 }
 function show(i){
   index=i;
