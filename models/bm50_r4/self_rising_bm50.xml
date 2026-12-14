@@ -1,0 +1,87 @@
+<mujoco model="BM50 R4 | 0.060 Nm">
+  <compiler angle="radian" meshdir="meshes" inertiafromgeom="false" />
+  <option timestep="0.001" integrator="implicitfast" gravity="0 0 -9.81" />
+  <default>
+    <geom friction="0.75 0.008 0.0003" solref="0.006 1" />
+  </default>
+  <statistic center="0 0 .135" extent=".35" />
+  <visual>
+    <global azimuth="135" elevation="-19" />
+    <headlight ambient=".45 .45 .45" diffuse=".5 .5 .5" />
+  </visual>
+  <asset>
+    <texture name="tiles" type="2d" builtin="checker" width="256" height="256" rgb1=".32 .36 .4" rgb2=".39 .43 .47" />
+    <material name="floor" texture="tiles" texuniform="true" texrepeat="5 5" specular=".05" />
+    <mesh name="base_link" file="base_link.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="link1" file="link1.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="link2" file="link2.stl" scale=".001 .001 .001" inertia="shell" />
+  </asset>
+  <worldbody>
+    <light pos="0 -0.3 1" dir="0 0 -1" />
+    <geom name="ground" type="plane" size="1 1 0.05" rgba=".78 .81 .84 1" material="floor" />
+    <body name="base_link" pos="0 0 0">
+      <freejoint name="floating" />
+      <inertial mass="0.372328297091107" pos="-0.006103875367 -0.00231595529207 0.0629293123367" fullinertia="0.000742714557902 0.000861949181851 0.00036391721546 -8.06343543684e-06 9.56519143185e-05 5.34934820548e-05" />
+      <geom type="mesh" mesh="base_link" group="2" contype="0" conaffinity="0" rgba=".14 .32 .42 1" />
+      <body name="link1" pos="0.004 -0.005 0.1">
+        <joint name="joint_A0" type="hinge" axis="1 0 0" limited="true" range="-1.91986217719 1.91986217719" damping=".001" frictionloss=".001" />
+        <inertial mass="0.19492917033991763" pos="0.00229943577272 -0.00818598582575 0.0577833672148" fullinertia="7.49339858328e-05 8.67607367917e-05 3.92557060616e-05 -2.41882300777e-07 -3.87713706663e-07 5.00602981381e-06" />
+        <geom type="mesh" mesh="link1" group="2" contype="0" conaffinity="0" rgba=".9 .35 .09 1" />
+        <body name="link2" pos="0.002 0.008 0.061">
+          <joint name="joint_A1" type="hinge" axis="0 1 0" limited="true" range="-2.09439510239 2.09439510239" damping=".001" frictionloss=".001" />
+          <inertial mass="0.01674432794028626" pos="-2.95015822933e-05 0.00404037356251 0.0372941345554" fullinertia="3.90156193784e-05 3.91161706474e-05 9.25695546473e-07 -4.55947431359e-10 -2.07044845438e-08 -2.2672309335e-06" />
+          <geom type="mesh" mesh="link2" group="2" contype="0" conaffinity="0" rgba=".08 .64 .54 1" />
+          <geom type="box" pos="0 0 0" size="0.009 0.0064 0.011" group="3" rgba="0 0 0 0" />
+          <geom type="box" pos="0 0.0075 0.065" size="0.009 0.005 0.065" group="3" rgba="0 0 0 0" />
+          <geom type="cylinder" pos="0 0.0075 0.13" size="0.009 0.005" group="3" rgba="0 0 0 0" quat=".7071067812 .7071067812 0 0" name="toe" />
+          <site name="tip" pos="0 0.0075 0.13" size=".001" />
+        </body>
+        <geom type="cylinder" pos="0.002 -0.0035 0.061" size="0.0295 0.0085" group="3" rgba="0 0 0 0" quat=".7071067812 .7071067812 0 0" />
+        <geom type="cylinder" pos="0.002 -0.0136 0.061" size="0.024 0.014" group="3" rgba="0 0 0 0" quat=".7071067812 .7071067812 0 0" />
+        <geom type="box" pos="0.002 0 0" size="0.005 0.009 0.011" group="3" rgba="0 0 0 0" />
+        <geom type="box" pos="0.007 0 0.0305" size="0.0055 0.008 0.0305" group="3" rgba="0 0 0 0" />
+      </body>
+      <!--Socket top datum; align axes to the installed IMU after calibration.-->
+      <site name="imu_site" pos="0.0435001 -0.007005 0.0384273872545" quat="1 0 0 0" size=".002" />
+      <geom type="box" pos="0 0 0.0015" size="0.0544 0.0454 0.0015" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0 0 0.022" size="0.049 0.04 0.019" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.0527 -0.006 0.0353668436272" size="0.0033 0.014 0.0116331563728" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.046 -0.043875 0.0133668436272" size="0.004 0.003125 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.046 0.043875 0.0133668436272" size="0.004 0.003125 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.0527 -0.0175 0.0133668436272" size="0.0033 0.0235 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.0527 0.018 0.0221168436272" size="0.0033 0.012 0.00161684362725" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.0527 0.0355 0.0133668436272" size="0.0033 0.0055 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0.0527 -0.006 0.0353668436272" size="0.0033 0.014 0.0116331563728" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0.046 -0.043875 0.0133668436272" size="0.004 0.003125 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0.046 0.043875 0.0133668436272" size="0.004 0.003125 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0.0527 0 0.0133668436272" size="0.0033 0.041 0.0103668436272" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0 -0.015 0.052" size="0.056 0.005 0.005" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="0 0.003 0.052" size="0.056 0.005 0.005" group="3" rgba="0 0 0 0" />
+      <geom type="box" pos="-0.0115 -0.005 0.066" size="0.0125 0.019 0.009" group="3" rgba="0 0 0 0" />
+      <geom type="cylinder" pos="-0.0115 -0.005 0.1" size="0.0305 0.0125" group="3" rgba="0 0 0 0" quat=".7071067812 0 .7071067812 0" />
+      <geom type="cylinder" pos="-0.0176 -0.005 0.1" size="0.024 0.014" group="3" rgba="0 0 0 0" quat=".7071067812 0 .7071067812 0" />
+    </body>
+  </worldbody>
+  <!--12V: continuous +/-0.060 Nm; transient +/-0.423 Nm only. No thermal model. Encoder: 18 deg per edge, ideal sensors here.-->
+  <actuator>
+    <motor name="A0" joint="joint_A0" ctrllimited="true" forcelimited="true" ctrlrange="-0.06 0.06" forcerange="-0.06 0.06" />
+    <motor name="A1" joint="joint_A1" ctrllimited="true" forcelimited="true" ctrlrange="-0.06 0.06" forcerange="-0.06 0.06" />
+  </actuator>
+  <sensor>
+    <accelerometer name="accelerometer" site="imu_site" />
+    <gyro name="gyro" site="imu_site" />
+    <framequat name="attitude" objtype="site" objname="imu_site" />
+    <jointpos name="A0_jointpos" joint="joint_A0" />
+    <jointvel name="A0_jointvel" joint="joint_A0" />
+    <jointpos name="A1_jointpos" joint="joint_A1" />
+    <jointvel name="A1_jointvel" joint="joint_A1" />
+  </sensor>
+  <keyframe>
+    <key name="x0" qpos="0 0 0.005 1 0 0 0 0 0" />
+    <key name="x90" qpos="0 0 0.055 0.707106781187 0.707106781187 0 0 0 0" />
+    <key name="x-90" qpos="0 0 0.055 0.707106781187 -0.707106781187 0 0 0 0" />
+    <key name="y90" qpos="0 0 0.062 0.707106781187 0 0.707106781187 0 0 0" />
+    <key name="y-90" qpos="0 0 0.062 0.707106781187 0 -0.707106781187 0 0 0" />
+    <key name="x180" qpos="0 0 0.305 6.12303176911e-17 1 0 0 0 0" />
+  </keyframe>
+</mujoco>

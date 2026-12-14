@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BM50 · 翻身实验室</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+  <script src="/icons.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><i data-lucide="axis-3d"></i>BM50 <small>R4</small></div>
+  <nav><button id="replayTab" class="active"><i data-lucide="box"></i>策略回放</button><button id="trainingTab"><i data-lucide="chart-no-axes-combined"></i>训练分析</button></nav>
+  <div class="engine"><b></b>MuJoCo 4.1.0</div>
+</header>
+<div class="toolbar">
+  <label>策略<select id="run" aria-label="策略"></select></label>
+  <label class="playOnly">姿态<select id="pose" aria-label="初始姿态"></select></label>
+  <label class="playOnly">种子<select id="seed" aria-label="评估种子"></select></label>
+  <div class="seg playOnly"><button id="ppo" class="active">PPO</button><button id="hold">位置保持</button></div>
+  <span id="result" class="playOnly"></span>
+  <button id="refresh" class="analysisOnly" title="刷新训练记录"><i data-lucide="refresh-cw"></i></button>
+</div>
+<div id="error" role="alert" hidden></div>
+<main id="player">
+  <section class="viewer">
+    <div id="stage">
+      <canvas id="world" aria-label="BM50 三维仿真回放"></canvas>
+      <div class="viewTitle"><strong id="poseTitle">BM50 R4</strong><span id="contact"></span></div>
+      <div class="tools">
+        <button id="home" title="重置视角"><i data-lucide="scan"></i></button>
+        <button id="grid" title="地面网格" class="active"><i data-lucide="grid-3x3"></i></button>
+        <button id="track" title="杆端轨迹"><i data-lucide="route"></i></button>
+        <button id="markers" title="接触标记" class="active"><i data-lucide="focus"></i></button>
+        <button id="expand" title="全屏回放"><i data-lucide="maximize"></i></button>
+      </div>
+      <span class="stamp" id="frameNo"></span><div id="loading">正在重建仿真轨迹…</div>
+    </div>
+    <div class="transport">
+      <div class="timeline"><input id="time" aria-label="时间轴" type="range" min="0" max="1" value="0"></div>
+      <div class="row playerButtons">
+        <button id="restart" title="回到起点"><i data-lucide="rotate-ccw"></i></button>
+        <button id="prev" title="上一帧"><i data-lucide="step-back"></i></button>
+        <button id="play" title="播放或暂停"><i data-lucide="play"></i></button>
+        <button id="next" title="下一帧"><i data-lucide="step-forward"></i></button>
+        <span id="clock"></span><select id="speed" aria-label="播放速度"><option value="0.1">0.1×</option><option value="0.25" selected>0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+        <button id="loop" title="循环播放"><i data-lucide="repeat"></i></button>
+      </div>
+    </div>
+    <div id="events"></div>
+  </section>
+  <aside>
+    <section><div class="row"><h2><i data-lucide="activity"></i>底座倾角</h2><strong id="tilt"></strong></div>
+      <canvas class="plot" id="tiltPlot" aria-label="底座倾角曲线"></canvas>
+      <div class="row small"><span>站稳阈值 15°</span><span id="best"></span></div>
+    </section>
+    <section><div class="row"><h2><i data-lucide="settings-2"></i>电机反馈</h2><div class="seg"><button class="active" id="angles">位置</button><button id="torques">力矩</button></div></div>
+      <div id="motors"></div><div class="row small" id="legend"></div>
+    </section>
+    <section><h2><i data-lucide="move-3d"></i>IMU 数据</h2>
+      <table><thead><tr><th>传感器</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody id="imu"></tbody></table>
+    </section>
+  </aside>
+</main>
+<main id="analysis" hidden>
+  <div id="totals"></div>
+  <div class="graphs"><section><h2>平均回合奖励</h2><canvas id="rewardPlot"></canvas></section><section><h2>训练成功率 (%)</h2><canvas id="successPlot"></canvas></section></div>
+  <section><div class="row"><h2>独立评估</h2><span id="testScore"></span></div><div id="matrix"></div></section>
+</main>
+<script type="module" src="/app.js"></script>
+</body></html>

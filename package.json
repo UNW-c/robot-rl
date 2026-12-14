@@ -1,0 +1,11 @@
+{
+  "name": "bm50-replay",
+  "private": true,
+  "dependencies": {
+    "lucide": "0.468.0",
+    "three": "0.174.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0"
+  }
+}
