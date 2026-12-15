@@ -41,6 +41,8 @@ class Settings:
     torque_limit_nm: float = PEAK_NM
     curriculum: bool = False
     home_deg: float = 5.0
+    c4_guide: bool = False
+    c5: bool = False
 
     @classmethod
     def from_saved(cls, saved, *, resume_training=False):
@@ -90,6 +92,7 @@ class RightingEnv(gym.Env):
     def __init__(self, cfg=Settings(), poses=POSES):
         super().__init__()
         self.cfg = cfg
+        self.delay_ms = 0
         self.poses = tuple(poses)
         if not self.poses or not set(self.poses) <= set(POSES):
             raise ValueError('Select a side fall direction')
@@ -129,22 +132,28 @@ class RightingEnv(gym.Env):
         return any(self.ground in pair and self.base in self.model.geom_bodyid[pair]
                    for pair in self.data.contact.geom)
 
+    def _push(self, direction, jitter, duration, force_range, fall_target=None):
+        cfg, d = self.cfg, self.data
+        mj.mj_resetDataKeyframe(self.model, d, self.model.key('x0').id)
+        d.qpos[7:] += self.np_random.uniform(-jitter, jitter, 2)
+        d.act[:] = d.ctrl[:] = d.qpos[7:]
+        if cfg.reset_ms:
+            mj.mj_step(self.model, d, nstep=cfg.reset_ms)
+        force = self.np_random.uniform(*force_range)
+        d.xfrc_applied[self.push_body, :2] = direction * force
+        mj.mj_step(self.model, d, nstep=duration)
+        d.xfrc_applied.fill(0)
+        if fall_target is not None:
+            d.ctrl[:] = fall_target
+        mj.mj_step(self.model, d, nstep=cfg.fall_ms)
+        mj.mj_forward(self.model, d)
+        return force
+
     def _push_to_side(self, jitter):
         cfg, d = self.cfg, self.data
         direction = np.asarray(PUSH_XY[self.pose])
         for _ in range(8):
-            mj.mj_resetDataKeyframe(self.model, d, self.model.key('x0').id)
-            d.qpos[7:] += self.np_random.uniform(-jitter, jitter, 2)
-            d.ctrl[:] = d.qpos[7:]
-            d.act[:] = d.ctrl
-            if cfg.reset_ms:
-                mj.mj_step(self.model, d, nstep=cfg.reset_ms)
-            force = self.np_random.uniform(cfg.push_min_n, cfg.push_max_n)
-            d.xfrc_applied[self.push_body, :2] = direction * force
-            mj.mj_step(self.model, d, nstep=cfg.push_ms)
-            d.xfrc_applied.fill(0)
-            mj.mj_step(self.model, d, nstep=cfg.fall_ms)
-            mj.mj_forward(self.model, d)
+            force = self._push(direction, jitter, cfg.push_ms, (cfg.push_min_n, cfg.push_max_n))
             up = d.xmat[self.base, 6:9]
             tilt = float(np.degrees(np.arccos(np.clip(up[2], -1, 1))))
             if 70 <= tilt <= 120 and -up[:2] @ direction > 0.8 and self._base_contact():
@@ -166,13 +175,18 @@ class RightingEnv(gym.Env):
         self.best_up = float(np.clip(self.data.xmat[self.base, 8], -1, 1))
         return self._observe(), info
 
+    def _integrate(self, target):
+        if self.delay_ms:
+            mj.mj_step(self.model, self.data, nstep=self.delay_ms)
+        self.data.ctrl[:] = target
+        mj.mj_step(self.model, self.data, nstep=self.cfg.period_ms - self.delay_ms)
+
     def _advance(self, action):
         cfg, d = self.cfg, self.data
         command = np.asarray(action, dtype=np.float64)
         if command.shape != (2,) or not np.isfinite(command).all():
             raise ValueError('Expected two finite normalized target angles')
-        d.ctrl[:] = np.clip(command, -1, 1) * self.limits
-        mj.mj_step(self.model, d, nstep=cfg.period_ms)
+        self._integrate(np.clip(command, -1, 1) * self.limits)
         mj.mj_forward(self.model, d)
         self.elapsed += cfg.period_ms
         up = float(np.clip(d.xmat[self.base, 8], -1, 1))

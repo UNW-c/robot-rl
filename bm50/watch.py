@@ -13,6 +13,7 @@ from stable_baselines3 import PPO
 
 from .curriculum import policy_env
 from .environment import POSES, Settings
+from .generalization import SECTORS
 
 
 class LiveViewer(gym.Wrapper):
@@ -75,7 +76,7 @@ class LiveViewer(gym.Wrapper):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, default=Path('runs/ppo_imu_attitude500'))
-    parser.add_argument('--pose', choices=POSES, default=POSES[0])
+    parser.add_argument('--pose', choices=(*POSES, *SECTORS), default=POSES[0])
     parser.add_argument('--seed', type=int, default=10046)
     parser.add_argument('--speed', type=float, default=0.5)
     args = parser.parse_args()
@@ -83,11 +84,14 @@ def main():
         parser.error('Speed must be in (0, 10]')
     torch.set_num_threads(1)
     cfg = json.loads((args.run / 'settings.json').read_text(encoding='utf-8'))
+    if args.pose in SECTORS and not cfg.get('c5'):
+        parser.error('Sector replay needs a C5 run')
     policy = PPO.load(args.run / 'ppo.zip', device='cpu')
     env = LiveViewer(policy_env(Settings.from_saved(cfg)), f'PPO   Seed {args.seed}', args.speed)
     try:
         while env.window.is_running():
-            obs, _ = env.reset(seed=args.seed, options={'pose': args.pose})
+            key = 'sector' if args.pose in SECTORS else 'pose'
+            obs, _ = env.reset(seed=args.seed, options={key: args.pose})
             while env.window.is_running():
                 obs, _, done, timeout, info = env.step(policy.predict(obs, deterministic=True)[0])
                 if done or timeout:
