@@ -18,15 +18,16 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
-from .comparison import ComparisonLog, LiftWorker, TrainingWorker
+from .comparison import ComparisonLog, LiftWorker, ReturnWorker, TrainingWorker
 from .curriculum import COURSES, DEFAULTS, MIX_COUNTS, POSES, REQUIRED_STREAK, THRESHOLDS, Progress
 from .environment import Settings
-from .exploration import COURSE_CAP_DEG, LIMITS_DEG, QUIET_DEG, RightingPolicy
+from .exploration import COURSE_CAP_DEG, LIMITS_DEG, QUIET_DEG, RETURN_NOISE_DEG, RightingPolicy
 from .generalization import PUSH_FIELDS, RAMP_STEPS, SECTORS, Variation
 
 
 log = logging.getLogger(__name__)
 ROLLOUT = 256
+RETURN_LR = 0.0015
 
 
 def background():
@@ -35,11 +36,11 @@ def background():
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
 
 
-def worker(cfg, rank, level, samples, cpu_ids=None, focus=False):
+def worker(cfg, rank, level, samples, cpu_ids=None, focus=False, tune_return=False):
     background()
     if cpu_ids:
         psutil.Process().cpu_affinity(cpu_ids)
-    cls = LiftWorker if focus else TrainingWorker
+    cls = ReturnWorker if tune_return else LiftWorker if focus else TrainingWorker
     return cls(cfg, level, rank, capture=bool(samples) and rank == 0)
 
 
@@ -85,6 +86,8 @@ class Supervisor:
                 course = 'Mix C1-C4' if p.mixed else f'C{p.level}/{len(COURSES)}  {COURSES[p.level-1]}'
                 if self.args.c4_focus:
                     course = 'C4 lift / Eval C1-C4'
+                if self.args.tune_return:
+                    course = 'C5 joint return / Eval C4-C5'
                 title = (f'{course}\n'
                          f'Steps  {steps:,} / {self.target:,}   {pct:.1f}%\n'
                          f'CPU  {self.cpu:.0f}%   {self.args.workers} workers')
@@ -194,6 +197,9 @@ def train(args):
         if not cfg.curriculum:
             raise ValueError('Use a 17-input curriculum run to resume')
         prior = json.loads((args.resume / 'run.json').read_text(encoding='utf-8'))
+        args.tune_return = args.tune_return or prior.get('tune_return', False)
+        if args.tune_return and not cfg.c5:
+            raise ValueError('--tune-return requires a C5 run')
         if cfg.c5 and (args.c4_focus or args.c4_only or args.mixed):
             raise ValueError('Resume C5 without C4-only or mixed mode flags')
         args.c5 = args.c5 or cfg.c5
@@ -204,6 +210,11 @@ def train(args):
         if args.c4_only or args.c4_focus or cfg.period_ms != DEFAULTS.period_ms:
             raise ValueError('C5 requires a 10 Hz curriculum checkpoint without C4-only flags')
         args.checkpoint = 'ppo.zip' if cfg.c5 else 'best_c4.zip'
+        if args.tune_return:
+            if not prior.get('tune_return'):
+                args.checkpoint = 'best_c5.zip'
+            args.return_lr = RETURN_LR
+            args.return_noise_deg = RETURN_NOISE_DEG
         if not (args.resume / args.checkpoint).is_file():
             raise FileNotFoundError(args.resume / args.checkpoint)
         args.variation = asdict(Variation())
@@ -231,7 +242,8 @@ def train(args):
     log.info('Output %s, CPU workers=%d, viewer samples=%d', args.out.resolve(), args.workers, args.samples)
     (args.out / 'settings.json').write_text(json.dumps(asdict(cfg), indent=2), encoding='utf-8')
     (args.out / 'run.json').write_text(json.dumps(vars(args), default=str, indent=2), encoding='utf-8')
-    env = SubprocVecEnv([partial(worker, cfg, rank, progress.level, args.samples, args.worker_cpus, args.c4_focus)
+    env = SubprocVecEnv([partial(worker, cfg, rank, progress.level, args.samples, args.worker_cpus,
+                                 args.c4_focus, args.tune_return)
                         for rank in range(args.workers)], start_method='spawn')
     fields = ('pose', 'is_success', 'best_tilt_deg', 'tilt_deg', 'course', 'lift_start', 'handoff')
     if args.c4_focus:
@@ -245,6 +257,8 @@ def train(args):
     try:
         if args.resume:
             overrides = {'n_steps': args.rollout} if args.rollout else {}
+            if args.tune_return:
+                overrides['learning_rate'] = args.return_lr
             policy = PPO.load(args.resume / (args.checkpoint if args.c5 else 'ppo.zip'), env=monitor, device='cpu',
                               custom_objects={'policy_class': RightingPolicy}, **overrides)
             progress = Progress(**policy.course_progress)
@@ -256,6 +270,13 @@ def train(args):
             policy = PPO(RightingPolicy, monitor, n_steps=args.rollout or ROLLOUT, batch_size=128, n_epochs=6,
                          gamma=0.99, gae_lambda=0.96, seed=args.seed, device='cpu')
         if args.c5:
+            if args.tune_return:
+                if progress.c5_start is None or progress.level != 5:
+                    raise ValueError('Expected a C5 policy with saved course progress')
+                if not policy.policy.tuning_return:
+                    progress.streak = 0
+                    policy.policy.tune_return()
+                log.info('C5 return tuning, frozen lift, lr=%g', args.return_lr)
             if progress.c5_start is None:
                 progress = Progress(level=5, c5_start=policy.num_timesteps)
                 policy.course_bests = {}
@@ -316,7 +337,7 @@ def train(args):
                     start = time.monotonic()
                     start_steps = policy.num_timesteps
                     if args.c5:
-                        strength = min(1., (start_steps - progress.c5_start) / RAMP_STEPS)
+                        strength = 1. if args.tune_return else min(1., (start_steps - progress.c5_start) / RAMP_STEPS)
                         env.set_attr('strength', strength)
                         log.info('C5 randomization %.0f%% on subsequent resets', 100 * strength)
                     policy.learn(total_timesteps=min(interval, remaining), reset_num_timesteps=False,
@@ -356,6 +377,7 @@ def main():
     parser.add_argument('--c4-focus', action='store_true', help='Train C4 acquisition from a balancing checkpoint')
     parser.add_argument('--c4-only', action='store_true', help='Only complete C4 falls, including return and hold')
     parser.add_argument('--c5', action='store_true', help='Transfer best_c4.zip to randomized all-azimuth falls')
+    parser.add_argument('--tune-return', action='store_true', help='Fine-tune upright joint inputs from best_c5.zip')
     parser.add_argument('--rollout', type=int, help='samples per worker per PPO update, including on resume')
     parser.add_argument('--cpu-limit', type=float, default=70, help='yield on high system CPU usage (percent)')
     parser.add_argument('--samples', type=int, choices=range(4), default=3, help='0 disables the window')
@@ -366,6 +388,8 @@ def main():
     parser.add_argument('--resume', type=Path)
     parser.add_argument('--out', type=Path, default=Path('runs') / datetime.now().strftime('cpu_%Y%m%d_%H%M%S'))
     args = parser.parse_args()
+    if args.tune_return and not args.resume:
+        parser.error('--tune-return requires --resume with a C5 run')
     if args.c5 and (not args.resume or args.c4_only or args.c4_focus or args.mixed):
         parser.error('--c5 requires --resume and is separate from the C4 and mixed modes')
     if args.c4_only and (args.c4_focus or args.mixed):

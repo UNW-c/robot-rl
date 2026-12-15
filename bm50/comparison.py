@@ -96,6 +96,26 @@ class TrainingWorker(CourseEnv):
         super().close()
 
 
+class ReturnWorker(TrainingWorker):
+    """Full C5 episodes with a dense settling cost after the first balance sample."""
+    error_scale_deg = 30.
+
+    def step(self, action):
+        obs, reward, done, timeout, info = super().step(action)
+        if self.still_ms:
+            self.milestones.add('return')
+        if 'return' in self.milestones:
+            error = np.abs(np.degrees(self.data.qpos[7:]))
+            target = np.abs(np.degrees(self.data.ctrl))
+            # Charge both axes and the slower one. Leaving the band costs time again.
+            cost = (error.mean() + error.max() + 0.5 * target.mean()) / self.error_scale_deg
+            cost += float(not self.held) + 2. * (not self.still_ms)
+            reward = -cost * self.cfg.period_ms / 1000 + float(done)
+            if self.capture:
+                info['frame'] = (*info['frame'][:-1], reward)
+        return obs, reward, done, timeout, info
+
+
 class LiftWorker(TrainingWorker):
     """Short C4 acquisition task. MeasuredEnv still evaluates the complete recovery."""
     horizon_ms = 1800

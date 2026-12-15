@@ -3,10 +3,13 @@ from dataclasses import replace
 
 import mujoco as mj
 import numpy as np
+import torch
 
-from bm50.comparison import MeasuredEnv, TrainingWorker
+from bm50.comparison import MeasuredEnv, ReturnWorker, TrainingWorker
 from bm50.curriculum import CourseEnv, DEFAULTS, Progress
+from bm50.exploration import RightingPolicy
 from bm50.generalization import SECTORS
+from bm50.validate_c5 import ReturnTrace
 
 
 class GeneralizationTests(unittest.TestCase):
@@ -85,3 +88,51 @@ class GeneralizationTests(unittest.TestCase):
         for _ in range(3):
             p.record_mix({4: 0.9, 5: 0.9})
         self.assertTrue(p.complete)
+
+    def test_return_update_preserves_lift_and_fast_vertical_crossings(self):
+        env = self.make()
+        policy = RightingPolicy(env.observation_space, env.action_space, lambda _: 0.001)
+        policy.protect_upright(policy)
+        legacy = policy.state_dict()
+        obs = torch.zeros(4, 17)
+        obs[:, 10] = torch.tensor([0., 0.95, 1., 1.])
+        obs[2, 3] = 0.2
+        obs[:, 7] = 0.6
+        before = policy._mean(obs).detach().clone()
+        policy.tune_return()
+        torch.testing.assert_close(before, policy._mean(obs))
+        policy.optimizer.zero_grad()
+        policy._mean(obs).sum().backward()
+        policy.optimizer.step()
+        after = policy._mean(obs).detach().clone()
+        torch.testing.assert_close(after[:3], before[:3], rtol=0, atol=0)
+        self.assertFalse(torch.equal(after[3], before[3]))
+        other = RightingPolicy(env.observation_space, env.action_space, lambda _: 0.001)
+        other.load_state_dict(policy.state_dict())
+        other.optimizer.load_state_dict(policy.optimizer.state_dict())
+        torch.testing.assert_close(other._mean(obs), after)
+        actions, _, logp = other(obs)
+        _, shuffled, _ = other.evaluate_actions(obs.flip(0), actions.flip(0))
+        torch.testing.assert_close(logp, shuffled.flip(0))
+        other.load_state_dict(legacy)
+        torch.testing.assert_close(other._mean(obs), before)
+
+    def test_return_cost_and_trace_do_not_credit_rebound(self):
+        env = self.make(ReturnWorker, level=1, capture=True)
+        env.reset(seed=15)
+        trace = ReturnTrace()
+        for command in ([0., 0.], [0.25, 0.], [0., 0.]):
+            for _ in range(12):
+                _, reward, done, _, info = env.step(command)
+                self.assertEqual(info['frame'][-1], reward)
+                trace.sample(env)
+                if done:
+                    break
+        while not done and env.elapsed < env.cfg.episode_ms:
+            _, _, done, _, _ = env.step([0., 0.])
+            trace.sample(env)
+        self.assertTrue(done)
+        start, a0, a1, both, rebound, *_ = trace.metrics(env.cfg, done)
+        self.assertGreater(rebound, 5.)
+        self.assertGreater(a0, a1)
+        self.assertEqual(start + both, env.elapsed - env.cfg.hold_ms + env.cfg.period_ms)
