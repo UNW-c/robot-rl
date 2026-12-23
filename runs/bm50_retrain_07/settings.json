@@ -1,0 +1,22 @@
+{
+  "include_attitude": true,
+  "response_ms": 500,
+  "reset_ms": 100,
+  "push_ms": 80,
+  "push_min_n": 6.0,
+  "push_max_n": 8.0,
+  "fall_ms": 520,
+  "period_ms": 100,
+  "episode_ms": 8000,
+  "hold_ms": 2000,
+  "tilt_deg": 5,
+  "max_spin": 0.3,
+  "kp": 1.0,
+  "kv": 0.02,
+  "jitter_deg": 2.0,
+  "torque_limit_nm": 0.423,
+  "curriculum": true,
+  "home_deg": 5.0,
+  "c4_guide": true,
+  "c5": false
+}

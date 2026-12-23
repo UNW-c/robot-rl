@@ -17,7 +17,11 @@ REQUIRED_STREAK = 3
 MIX_COUNTS = (2, 5, 8, 5)
 MIX_LEVELS = tuple(range(1, len(MIX_COUNTS) + 1))
 Y_FOCUSED_POSES = (*POSES, 'x90', 'x-90')
+C3_POSES = tuple(pose for pose in POSES if pose != 'x90')
 SNAPSHOT = mj.mjtState.mjSTATE_INTEGRATION
+HOME_STABLE_MS = 500
+HOME_PROGRESS_WEIGHT = 2.0
+HOME_ERROR_COST_PER_S = 6.0
 DEFAULTS = Settings(curriculum=True, period_ms=100, tilt_deg=5, max_spin=0.3, hold_ms=2000)
 
 
@@ -173,6 +177,8 @@ class CourseEnv(RightingEnv):
             else:
                 if self.level > 1 and self.np_random.random() < 0.2:
                     self.course = int(self.np_random.integers(1, self.level))
+                if self.course == 3 and self.pose == 'x90':
+                    self.pose = str(self.np_random.choice(C3_POSES))
                 if self.course == 4:
                     self.pose = POSES[(self.rank + self.episode_count) % len(POSES)]
         self.episode_count += 1
@@ -236,6 +242,7 @@ class CourseEnv(RightingEnv):
             old_joints = d.qpos[7:] / self.limits
             old_progress = lift_progress(old_axis, old_joints)
         old_error = np.mean(np.abs(d.qpos[7:] / self.limits))
+        old_home_error = np.max(np.abs(d.qpos[7:] / self.limits))
         start = d.qpos.copy() if self.capture else None
         if self.capture and self.elapsed == 0:
             initial = np.empty(mj.mj_stateSize(self.model, SNAPSHOT))
@@ -279,6 +286,10 @@ class CourseEnv(RightingEnv):
         reward += self._once('land', grounded and tilt <= 15, 2)
         reward += self._once('balance', self.still_ms >= 500, 3)
         reward += near * (2 * (old_error - error) - dt * (min(spin, 3)**2 * 0.3 + jump + error))
+        if balanced and self.still_ms >= HOME_STABLE_MS:
+            home_error = np.max(np.abs(d.qpos[7:] / self.limits))
+            reward += HOME_PROGRESS_WEIGHT * (old_home_error - home_error)
+            reward -= dt * HOME_ERROR_COST_PER_S * home_error
         reward += self._once('home', self.held >= 500, 2)
         reward += 10 * success
         phase = 'Return' if balanced else 'Settle' if tilt <= 15 else 'Lift' if tilt <= 70 else 'Support'

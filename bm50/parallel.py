@@ -19,7 +19,7 @@ from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
 from .comparison import ComparisonLog, LiftWorker, ReturnWorker, TrainingWorker
-from .curriculum import COURSES, DEFAULTS, MIX_COUNTS, POSES, REQUIRED_STREAK, THRESHOLDS, Progress
+from .curriculum import C3_POSES, COURSES, DEFAULTS, MIX_COUNTS, POSES, REQUIRED_STREAK, THRESHOLDS, Progress
 from .environment import Settings
 from .exploration import COURSE_CAP_DEG, LIMITS_DEG, QUIET_DEG, RETURN_NOISE_DEG, RightingPolicy
 from .generalization import PUSH_FIELDS, RAMP_STEPS, SECTORS, Variation
@@ -132,7 +132,7 @@ class Supervisor:
     def _evaluate_course(self, comparison, writer, level, baseline):
         p = self.progress
         best = self.args.out / f'best_c{level}.zip' if level in self.best else None
-        groups = SECTORS if self.args.c5 and level == 5 else POSES
+        groups = SECTORS if self.args.c5 and level == 5 else C3_POSES if level == 3 else POSES
         total = len(groups) * self.args.trials
         seed = self.args.seed + (2000000 if baseline else 1000000) + p.checks * total
         if p.mixed or self.args.c5:

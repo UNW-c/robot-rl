@@ -1,0 +1,15 @@
+{
+  "level": 5,
+  "streak": 3,
+  "checks": 133,
+  "complete": true,
+  "mixed": false,
+  "c4_only": false,
+  "c5_start": null,
+  "steps": 836456,
+  "goal": 2909032,
+  "scores": {
+    "4": "100.0%",
+    "5": "100.0%"
+  }
+}

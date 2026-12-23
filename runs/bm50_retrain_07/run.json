@@ -1,0 +1,34 @@
+{
+  "workers": 6,
+  "mixed": false,
+  "c4_guide": true,
+  "c4_focus": false,
+  "c4_only": false,
+  "c5": false,
+  "tune_return": false,
+  "rollout": 128,
+  "cpu_limit": 70.0,
+  "samples": 1,
+  "steps": 2097152,
+  "check_every": 8,
+  "trials": 12,
+  "seed": 42,
+  "resume": "runs\\bm50_retrain_06",
+  "out": "runs\\bm50_retrain_07",
+  "worker_cpus": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "noise_caps_deg": [
+    2.0,
+    4.0,
+    9.0,
+    22.0,
+    25.0
+  ],
+  "quiet_deg": 0.8
+}
