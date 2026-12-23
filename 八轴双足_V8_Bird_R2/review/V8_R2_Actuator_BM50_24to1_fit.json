@@ -1,0 +1,77 @@
+{
+ "boolean_ms": 3268.842,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 35,
+ "count": 0,
+ "interferences": [],
+ "ms": 0.901,
+ "pairs_candidate": 104,
+ "pairs_cleared": 87,
+ "pairs_excluded": 10,
+ "pairs_intersected": 17,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [
+  {
+   "a": "Backplate",
+   "b": "Motor (5)",
+   "boolean_ms": 967.808,
+   "ms": 967.827,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Backplate",
+   "b": "Motor (8)",
+   "boolean_ms": 285.426,
+   "ms": 285.44,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Backplate",
+   "b": "Motor (7)",
+   "boolean_ms": 278.409,
+   "ms": 278.421,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Backplate",
+   "b": "Motor (6)",
+   "boolean_ms": 269.897,
+   "ms": 269.91,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Backplate",
+   "b": "Housing",
+   "boolean_ms": 263.908,
+   "ms": 263.919,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Housing",
+   "b": "Lid",
+   "boolean_ms": 204.31,
+   "ms": 204.33,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Lid",
+   "b": "Tie3",
+   "boolean_ms": 160.957,
+   "ms": 160.967,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Lid",
+   "b": "Tie0",
+   "boolean_ms": 152.662,
+   "ms": 152.676,
+   "tessellate_ms": 0.0
+  }
+ ],
+ "tessellate_ms": 0.0,
+ "threads": 0,
+ "truncated": false,
+ "unchecked": []
+}

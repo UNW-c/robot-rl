@@ -1,0 +1,2094 @@
+{
+ "boolean_ms": 53275.239,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 301,
+ "count": 48,
+ "interferences": [
+  {
+   "a": "LRoll_Housing",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 26.40399182323599,
+   "b": "DrvBolt1Nut",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -50.40192378863991,
+     38.75,
+     263.4
+    ],
+    "min": [
+     -52.25,
+     37.0,
+     259.5
+    ]
+   },
+   "center": [
+    -51.451697333494025,
+    37.87653336521046,
+    261.45
+   ],
+   "intent": "unintended",
+   "volume_mm3": 7.282125387526588
+  },
+  {
+   "a": "LRoll_Lid",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 723.4800081603811,
+   "b": "L_HipYoke",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     -13.999999999999998,
+     91.50000000000001,
+     233.00000000000003
+    ],
+    "min": [
+     -14.250000000000004,
+     78.8010421191718,
+     195.11192283024997
+    ]
+   },
+   "center": [
+    -14.12314283889379,
+    84.55708207083462,
+    218.01737436838638
+   ],
+   "intent": "unintended",
+   "volume_mm3": 85.1414913825549
+  },
+  {
+   "a": "LRoll_Tie0",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 20.294108429056998,
+   "b": "L_HipYoke",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     -14.199999999999998,
+     82.438077169749,
+     203.06192283025015
+    ],
+    "min": [
+     -14.25,
+     79.45456439426819,
+     197.56192283025
+    ]
+   },
+   "center": [
+    -14.2244705676927,
+    81.01233845255108,
+    200.3119228302519
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.4657181316117807
+  },
+  {
+   "a": "LRollMount0",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 22.386039038049557,
+   "b": "TorsoFrame",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -41.99999999999999,
+     46.73861278752583,
+     269.0
+    ],
+    "min": [
+     -44.5,
+     43.0,
+     267.99999999999994
+    ]
+   },
+   "center": [
+    -43.33186617819093,
+    44.826164520147636,
+    268.5
+   ],
+   "intent": "unintended",
+   "volume_mm3": 5.6816399368457295
+  },
+  {
+   "a": "RRoll_Housing",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 26.403991823257215,
+   "b": "DrvBolt0Nut",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -50.40192378863764,
+     -37.0,
+     263.4
+    ],
+    "min": [
+     -52.25,
+     -38.75,
+     259.5
+    ]
+   },
+   "center": [
+    -51.45169733349286,
+    -37.87653336521046,
+    261.45
+   ],
+   "intent": "unintended",
+   "volume_mm3": 7.2821253875421235
+  },
+  {
+   "a": "RRoll_Lid",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 723.4800081603375,
+   "b": "R_HipYoke",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     -13.999999999999996,
+     -78.80104211917188,
+     233.0
+    ],
+    "min": [
+     -14.250000000000004,
+     -91.50000000000003,
+     195.1119228302499
+    ]
+   },
+   "center": [
+    -14.12314283889379,
+    -84.55708207083434,
+    218.01737436838738
+   ],
+   "intent": "unintended",
+   "volume_mm3": 85.14149138255146
+  },
+  {
+   "a": "RRoll_Tie0",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 20.294108429003714,
+   "b": "R_HipYoke",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     -14.199999999999998,
+     -79.45456439426829,
+     203.0619228302502
+    ],
+    "min": [
+     -14.25,
+     -82.43807716974001,
+     197.56192283025
+    ]
+   },
+   "center": [
+    -14.2244705676927,
+    -81.01233845254573,
+    200.3119228302519
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.4657181316105441
+  },
+  {
+   "a": "RRollMount1",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 22.386039038051926,
+   "b": "TorsoFrame",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -41.99999999999999,
+     -43.0,
+     269.0
+    ],
+    "min": [
+     -44.50000000000001,
+     -46.73861278752583,
+     267.99999999999994
+    ]
+   },
+   "center": [
+    -43.33186617819108,
+    -44.8261645201473,
+    268.5
+   ],
+   "intent": "unintended",
+   "volume_mm3": 5.68163993684453
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 35.33591758112293,
+   "b": "L_HipPitch_Motor (2)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     37.00000000000001,
+     133.60000000000002,
+     211.5
+    ],
+    "min": [
+     30.0,
+     133.1,
+     204.49999999999997
+    ]
+   },
+   "center": [
+    33.500000000000234,
+    133.21002222356057,
+    207.99999999999997
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1.0489355244060932
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 31.874825471238648,
+   "b": "L_HipPitch_Motor (3)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     41.00000000000001,
+     127.30000000000003,
+     215.5
+    ],
+    "min": [
+     26.0,
+     127.09999999999998,
+     200.49999999999997
+    ]
+   },
+   "center": [
+    33.49999999999801,
+    127.16681614350007,
+    207.99999999999957
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.9341002157297428
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 1012.7718988894298,
+   "b": "L_HipPitch_Motor (4)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     41.0,
+     127.40000000000003,
+     215.50000000000003
+    ],
+    "min": [
+     26.0,
+     115.59999999999998,
+     200.49999999999997
+    ]
+   },
+   "center": [
+    33.50000000000003,
+    121.0369626713367,
+    208.0
+   ],
+   "intent": "unintended",
+   "volume_mm3": 680.4082313094768
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 1557.0783755131367,
+   "b": "L_HipPitch_Motor (5)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     49.065604636775,
+     114.90000000000005,
+     224.00000000000006
+    ],
+    "min": [
+     17.499999999999,
+     110.97080992435508,
+     192.80216503305897
+    ]
+   },
+   "center": [
+    33.49999999999969,
+    112.94988781793082,
+    207.9999999999998
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1385.7503365469843
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 86.5895490333447,
+   "b": "L_HipPitch_Motor (6)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.222674999997714,
+     114.00000000000003,
+     221.29799254729772
+    ],
+    "min": [
+     37.277325000002165,
+     110.99999999999983,
+     216.35264254730217
+    ]
+   },
+   "center": [
+    39.749999999999915,
+    112.38659422807856,
+    218.82531754730022
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.76918749829011
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 86.58954903334222,
+   "b": "L_HipPitch_Motor (7)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     23.47267499999782,
+     114.00000000000003,
+     210.47267499999774
+    ],
+    "min": [
+     18.52732500000226,
+     110.99999999999986,
+     205.52732500000218
+    ]
+   },
+   "center": [
+    21.00000000000005,
+    112.38659422807858,
+    208.0
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498289666
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 86.58954903334258,
+   "b": "L_HipPitch_Motor (8)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.22267499999782,
+     114.00000000000003,
+     199.6473574526878
+    ],
+    "min": [
+     37.27732500000228,
+     110.99999999999993,
+     194.70200745269221
+    ]
+   },
+   "center": [
+    39.750000000000135,
+    112.38659422807856,
+    197.17468245269
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498290032
+  },
+  {
+   "a": "L_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 87.63958578640899,
+   "b": "L_HipPitch_Motor (6)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.75,
+     111.37267499999828,
+     221.8253175473
+    ],
+    "min": [
+     36.74999999999999,
+     108.99999999999999,
+     215.8253175473
+    ]
+   },
+   "center": [
+    39.74999999999989,
+    110.22364484480737,
+    218.8253175473001
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.62103183779285
+  },
+  {
+   "a": "L_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 87.63958578623877,
+   "b": "L_HipPitch_Motor (7)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     24.000000000000004,
+     111.37267499999831,
+     211.0
+    ],
+    "min": [
+     18.0,
+     108.99999999999999,
+     204.99999999999997
+    ]
+   },
+   "center": [
+    21.00000000000019,
+    110.22364484480734,
+    208.00000000000006
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.62103183779226
+  },
+  {
+   "a": "L_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "area_mm2": 87.6395857864025,
+   "b": "L_HipPitch_Motor (8)",
+   "b_part": {
+    "component": "L_Hip",
+    "path": [
+     "L_Hip:1"
+    ],
+    "path_ids": [
+     5
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.75000000000001,
+     111.37267499999827,
+     200.17468245269
+    ],
+    "min": [
+     36.75,
+     108.99999999999999,
+     194.17468245269
+    ]
+   },
+   "center": [
+    39.74999999999989,
+    110.22364484480738,
+    197.17468245269004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.6210318377926
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 35.3359175810637,
+   "b": "L_KneePitch_Motor (2)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.645258944961999,
+     133.60000000000002,
+     126.11456560157
+    ],
+    "min": [
+     -11.645258944962,
+     133.09999999999997,
+     119.11456560157
+    ]
+   },
+   "center": [
+    -8.145258944962112,
+    133.21002222356057,
+    122.61456560156992
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1.0489355244059562
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 31.874825471280598,
+   "b": "L_KneePitch_Motor (3)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -0.6452589449619993,
+     127.30000000000003,
+     130.11456560157004
+    ],
+    "min": [
+     -15.645258944962002,
+     127.09999999999997,
+     115.11456560157
+    ]
+   },
+   "center": [
+    -8.145258944985438,
+    127.16681614350006,
+    122.61456560159516
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.934100215730746
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 1012.7718988893982,
+   "b": "L_KneePitch_Motor (4)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -0.6452589449619992,
+     127.40000000000003,
+     130.11456560157
+    ],
+    "min": [
+     -15.645258944962,
+     115.59999999999998,
+     115.11456560156999
+    ]
+   },
+   "center": [
+    -8.145258944962015,
+    121.03696267133664,
+    122.61456560157005
+   ],
+   "intent": "unintended",
+   "volume_mm3": 680.4082313094814
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 1557.078375512851,
+   "b": "L_KneePitch_Motor (5)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     6.68039915147,
+     114.90000000000006,
+     138.39467792275
+    ],
+    "min": [
+     -24.145258944963008,
+     110.97080992435302,
+     106.614565601569
+    ]
+   },
+   "center": [
+    -8.145258944962066,
+    112.94988781793082,
+    122.61456560157188
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1385.7503365469518
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 86.58954903336604,
+   "b": "L_KneePitch_Motor (6)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     4.690385711970741,
+     114.00000000000006,
+     132.07715189494786
+    ],
+    "min": [
+     -0.2549642880248196,
+     110.99999999999993,
+     127.13180189495229
+    ]
+   },
+   "center": [
+    2.217710711972912,
+    112.3865942280786,
+    129.60447689495
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498290028
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 86.58954903331289,
+   "b": "L_KneePitch_Motor (7)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -16.907509523702203,
+     114.00000000000004,
+     130.56687993643777
+    ],
+    "min": [
+     -21.852859523697774,
+     110.99999999999987,
+     125.6215299364422
+    ]
+   },
+   "center": [
+    -19.38018452370005,
+    112.38659422807855,
+    128.09420493643998
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498290103
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 86.58954903333569,
+   "b": "L_KneePitch_Motor (8)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.800628023165194,
+     114.00000000000004,
+     112.61768997331782
+    ],
+    "min": [
+     -9.74597802316074,
+     110.99999999999996,
+     107.67233997332225
+    ]
+   },
+   "center": [
+    -7.273303023162974,
+    112.38659422807858,
+    110.14501497332007
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498289718
+  },
+  {
+   "a": "L_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 87.63958578650559,
+   "b": "L_KneePitch_Motor (6)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     5.217710711973001,
+     111.37267499999828,
+     132.60447689495
+    ],
+    "min": [
+     -0.7822892880270004,
+     109.0,
+     126.60447689495001
+    ]
+   },
+   "center": [
+    2.217710711972814,
+    110.22364484480735,
+    129.60447689494995
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.62103183779251
+  },
+  {
+   "a": "L_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 87.63958578639489,
+   "b": "L_KneePitch_Motor (7)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -16.3801845237,
+     111.37267499999832,
+     131.09420493644
+    ],
+    "min": [
+     -22.380184523700002,
+     108.99999999999999,
+     125.09420493644
+    ]
+   },
+   "center": [
+    -19.380184523699917,
+    110.22364484480737,
+    128.0942049364399
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031837791982
+  },
+  {
+   "a": "L_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "area_mm2": 87.63958578638653,
+   "b": "L_KneePitch_Motor (8)",
+   "b_part": {
+    "component": "L_Thigh",
+    "path": [
+     "L_Thigh:1"
+    ],
+    "path_ids": [
+     8
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.273303023162999,
+     111.37267499999824,
+     113.14501497332002
+    ],
+    "min": [
+     -10.273303023163,
+     108.99999999999999,
+     107.14501497331999
+    ]
+   },
+   "center": [
+    -7.273303023162947,
+    110.22364484480735,
+    110.14501497332003
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031837792746
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 35.335917581122686,
+   "b": "R_HipPitch_Motor (2)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     37.00000000000001,
+     -133.09999999999997,
+     211.5
+    ],
+    "min": [
+     30.0,
+     -133.60000000000002,
+     204.49999999999997
+    ]
+   },
+   "center": [
+    33.5000000000001,
+    -133.21002222356054,
+    208.0
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1.0489355244060996
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 31.874825471239422,
+   "b": "R_HipPitch_Motor (3)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     41.00000000000001,
+     -127.09999999999998,
+     215.5
+    ],
+    "min": [
+     26.0,
+     -127.30000000000003,
+     200.49999999999997
+    ]
+   },
+   "center": [
+    33.500000000005976,
+    -127.16681614350037,
+    207.99999999999423
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.9341002157390582
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 1012.771898889435,
+   "b": "R_HipPitch_Motor (4)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     41.0,
+     -115.59999999999998,
+     215.50000000000003
+    ],
+    "min": [
+     26.0,
+     -127.40000000000003,
+     200.49999999999997
+    ]
+   },
+   "center": [
+    33.5,
+    -121.03696267133654,
+    208.00000000000006
+   ],
+   "intent": "unintended",
+   "volume_mm3": 680.4082313094985
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 1557.0783692700354,
+   "b": "R_HipPitch_Motor (5)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     49.065604636775,
+     -110.9708099243503,
+     224.00000000000003
+    ],
+    "min": [
+     17.499999999999,
+     -114.90000000000003,
+     192.80216503305897
+    ]
+   },
+   "center": [
+    33.499999999999694,
+    -112.9498878179308,
+    207.9999999999998
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1385.7503365469868
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 86.58954902818547,
+   "b": "R_HipPitch_Motor (6)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.22267499999773,
+     -110.99999999999984,
+     221.29799254729772
+    ],
+    "min": [
+     37.27732500000218,
+     -114.00000000000003,
+     216.35264254730217
+    ]
+   },
+   "center": [
+    39.74999999999993,
+    -112.38659422810184,
+    218.82531754729993
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498204394
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 86.58954902817672,
+   "b": "R_HipPitch_Motor (7)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     23.472674999997828,
+     -110.99999999999991,
+     210.47267499999785
+    ],
+    "min": [
+     18.527325000002257,
+     -114.00000000000003,
+     205.52732500000224
+    ]
+   },
+   "center": [
+    20.99999999999999,
+    -112.38659422810179,
+    207.99999999999997
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498204696
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 86.58954902819606,
+   "b": "R_HipPitch_Motor (8)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.22267499999785,
+     -110.99999999999994,
+     199.6473574526878
+    ],
+    "min": [
+     37.277325000002286,
+     -114.00000000000003,
+     194.70200745269224
+    ]
+   },
+   "center": [
+    39.750000000000036,
+    -112.38659422810183,
+    197.17468245269004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.76918749820446
+  },
+  {
+   "a": "R_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 87.63958578680976,
+   "b": "R_HipPitch_Motor (6)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.75,
+     -108.99999999999999,
+     221.8253175473
+    ],
+    "min": [
+     36.74999999999999,
+     -111.37267499999845,
+     215.8253175473
+    ]
+   },
+   "center": [
+    39.749999999999865,
+    -110.22364484479776,
+    218.8253175472997
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.62103183808137
+  },
+  {
+   "a": "R_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 87.63958578665745,
+   "b": "R_HipPitch_Motor (7)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     24.000000000000004,
+     -108.99999999999999,
+     211.0
+    ],
+    "min": [
+     18.0,
+     -111.37267499999814,
+     205.0
+    ]
+   },
+   "center": [
+    20.999999999999947,
+    -110.22364484479776,
+    207.99999999999997
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031838081503
+  },
+  {
+   "a": "R_HipPitch_Motor (5)",
+   "a_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "area_mm2": 87.63958578678844,
+   "b": "R_HipPitch_Motor (8)",
+   "b_part": {
+    "component": "R_Hip",
+    "path": [
+     "R_Hip:1"
+    ],
+    "path_ids": [
+     14
+    ]
+   },
+   "bbox": {
+    "max": [
+     42.75000000000001,
+     -108.99999999999999,
+     200.17468245269
+    ],
+    "min": [
+     36.75,
+     -111.37267499999824,
+     194.17468245269
+    ]
+   },
+   "center": [
+    39.75000000000019,
+    -110.22364484479776,
+    197.17468245268998
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.62103183808116
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 35.335917581063484,
+   "b": "R_KneePitch_Motor (2)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.645258944961999,
+     -133.09999999999997,
+     126.11456560157
+    ],
+    "min": [
+     -11.645258944962,
+     -133.60000000000002,
+     119.11456560157
+    ]
+   },
+   "center": [
+    -8.145258944961764,
+    -133.2100222235606,
+    122.61456560156975
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1.048935524405869
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 31.87482547128078,
+   "b": "R_KneePitch_Motor (3)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -0.6452589449619993,
+     -127.09999999999997,
+     130.11456560157004
+    ],
+    "min": [
+     -15.645258944962002,
+     -127.30000000000003,
+     115.11456560157
+    ]
+   },
+   "center": [
+    -8.145258944960238,
+    -127.16681614349989,
+    122.61456560157134
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.9341002157293316
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 1012.7718988893951,
+   "b": "R_KneePitch_Motor (4)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -0.6452589449619992,
+     -115.59999999999998,
+     130.11456560157
+    ],
+    "min": [
+     -15.645258944962,
+     -127.40000000000003,
+     115.11456560156999
+    ]
+   },
+   "center": [
+    -8.14525894496199,
+    -121.0369626713366,
+    122.61456560157004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 680.4082313094865
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 1557.0783692704626,
+   "b": "R_KneePitch_Motor (5)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     6.68039915147,
+     -110.97080992435194,
+     138.39467792275
+    ],
+    "min": [
+     -24.145258944963008,
+     -114.90000000000005,
+     106.614565601569
+    ]
+   },
+   "center": [
+    -8.14525894496207,
+    -112.94988781793082,
+    122.61456560157188
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1385.7503365469504
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 86.58954902819332,
+   "b": "R_KneePitch_Motor (6)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     4.690385711970726,
+     -110.99999999999996,
+     132.07715189494783
+    ],
+    "min": [
+     -0.25496428802481275,
+     -114.00000000000003,
+     127.13180189495228
+    ]
+   },
+   "center": [
+    2.2177107119729236,
+    -112.38659422810187,
+    129.60447689495004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498204484
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 86.58954902814075,
+   "b": "R_KneePitch_Motor (7)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -16.907509523702235,
+     -110.99999999999986,
+     130.56687993643774
+    ],
+    "min": [
+     -21.85285952369779,
+     -114.00000000000004,
+     125.62152993644222
+    ]
+   },
+   "center": [
+    -19.38018452370008,
+    -112.38659422810183,
+    128.09420493643995
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498204563
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 86.58954902819308,
+   "b": "R_KneePitch_Motor (8)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.800628023165209,
+     -110.99999999999987,
+     112.61768997331781
+    ],
+    "min": [
+     -9.745978023160749,
+     -114.00000000000004,
+     107.67233997332227
+    ]
+   },
+   "center": [
+    -7.273303023162998,
+    -112.38659422810184,
+    110.14501497332007
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498204102
+  },
+  {
+   "a": "R_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 87.6395857869029,
+   "b": "R_KneePitch_Motor (6)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     5.217710711973001,
+     -109.0,
+     132.60447689495
+    ],
+    "min": [
+     -0.7822892880270004,
+     -111.3726749999982,
+     126.60447689495001
+    ]
+   },
+   "center": [
+    2.2177107119729302,
+    -110.22364484479778,
+    129.60447689495004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.6210318380807
+  },
+  {
+   "a": "R_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 87.63958578679618,
+   "b": "R_KneePitch_Motor (7)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -16.3801845237,
+     -108.99999999999999,
+     131.09420493644
+    ],
+    "min": [
+     -22.380184523700006,
+     -111.37267499999831,
+     125.09420493644
+    ]
+   },
+   "center": [
+    -19.380184523700283,
+    -110.22364484479776,
+    128.09420493643998
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031838080697
+  },
+  {
+   "a": "R_KneePitch_Motor (5)",
+   "a_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "area_mm2": 87.6395857868141,
+   "b": "R_KneePitch_Motor (8)",
+   "b_part": {
+    "component": "R_Thigh",
+    "path": [
+     "R_Thigh:1"
+    ],
+    "path_ids": [
+     17
+    ]
+   },
+   "bbox": {
+    "max": [
+     -4.273303023162999,
+     -108.99999999999997,
+     113.14501497332002
+    ],
+    "min": [
+     -10.273303023163,
+     -111.3726749999983,
+     107.14501497332
+    ]
+   },
+   "center": [
+    -7.273303023162975,
+    -110.22364484479778,
+    110.1450149733201
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031838080423
+  }
+ ],
+ "ms": 8475.374,
+ "pairs_candidate": 1224,
+ "pairs_cleared": 1032,
+ "pairs_excluded": 0,
+ "pairs_intersected": 192,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [
+  {
+   "a": "L_HipPitch_Motor",
+   "b": "L_HipPitch_Motor (4)",
+   "boolean_ms": 1155.554,
+   "ms": 2978.566,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "b": "R_HipPitch_Motor (4)",
+   "boolean_ms": 1186.182,
+   "ms": 2908.469,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "L_HipPitch_Motor",
+   "b": "L_HipPitch_Motor (5)",
+   "boolean_ms": 2495.915,
+   "ms": 2770.317,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "b": "L_KneePitch_Motor (5)",
+   "boolean_ms": 2689.476,
+   "ms": 2769.407,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "L_KneePitch_Motor",
+   "b": "L_KneePitch_Motor (4)",
+   "boolean_ms": 851.545,
+   "ms": 2648.862,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "b": "R_KneePitch_Motor (4)",
+   "boolean_ms": 773.814,
+   "ms": 2404.634,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "R_HipPitch_Motor",
+   "b": "R_HipPitch_Motor (5)",
+   "boolean_ms": 1863.13,
+   "ms": 2170.959,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "R_KneePitch_Motor",
+   "b": "R_KneePitch_Motor (5)",
+   "boolean_ms": 1643.697,
+   "ms": 1953.061,
+   "tessellate_ms": 0.0
+  }
+ ],
+ "tessellate_ms": 0.0,
+ "threads": 16,
+ "truncated": false,
+ "unchecked": []
+}

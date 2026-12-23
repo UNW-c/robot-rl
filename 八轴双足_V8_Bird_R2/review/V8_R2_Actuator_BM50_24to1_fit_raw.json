@@ -1,0 +1,498 @@
+{
+ "boolean_ms": 15275.326,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 35,
+ "count": 10,
+ "interferences": [
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 35.33591758114099,
+   "b": "Motor (2)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     3.500000000000055,
+     3.5,
+     -24.099999999999994
+    ],
+    "min": [
+     -3.4999999999999463,
+     -3.500000000000033,
+     -24.60000000000001
+    ]
+   },
+   "center": [
+    6.302663720404464e-14,
+    -4.611562818191075e-13,
+    -24.210022223560795
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1.048935524407659
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 31.874825471241248,
+   "b": "Motor (3)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     7.500000000000077,
+     7.5,
+     -18.099999999999994
+    ],
+    "min": [
+     -7.499999999999941,
+     -7.500000000000051,
+     -18.300000000000008
+    ]
+   },
+   "center": [
+    5.868000588577061e-13,
+    3.119566988875055e-13,
+    -18.166816143500004
+   ],
+   "intent": "unintended",
+   "volume_mm3": 0.9341002157289099
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 1012.7718988893812,
+   "b": "Motor (4)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     7.500000000000079,
+     7.5,
+     -6.599999999999992
+    ],
+    "min": [
+     -7.499999999999935,
+     -7.500000000000042,
+     -18.40000000000001
+    ]
+   },
+   "center": [
+    6.3671575288115e-14,
+    -2.900960468186869e-14,
+    -12.036962671336607
+   ],
+   "intent": "unintended",
+   "volume_mm3": 680.4082313095075
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 1557.0783755131276,
+   "b": "Motor (5)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     15.565604636775001,
+     15.99999999999995,
+     -1.9708099243548818
+    ],
+    "min": [
+     -16.000000000000956,
+     -15.197834966931,
+     -5.900000000000035
+    ]
+   },
+   "center": [
+    2.7297608617971036e-13,
+    1.1473044736476368e-12,
+    -3.9498878179308052
+   ],
+   "intent": "unintended",
+   "volume_mm3": 1385.7503365468465
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 86.58954903335142,
+   "b": "Motor (6)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     8.722675000000027,
+     13.297992547302764,
+     -1.9999999999999727
+    ],
+    "min": [
+     3.7773250000021905,
+     8.352642547307232,
+     -5.000000000000034
+    ]
+   },
+   "center": [
+    6.249999999999926,
+    10.825317547304998,
+    -3.386594228077672
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498295132
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 86.5895490333479,
+   "b": "Motor (7)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -10.027325000002197,
+     2.4726749999979347,
+     -1.9999999999999594
+    ],
+    "min": [
+     -14.972674999997757,
+     -2.4726749999976256,
+     -5.000000000000034
+    ]
+   },
+   "center": [
+    -12.499999999999973,
+    6.694421743305491e-13,
+    -3.3865942280776506
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.76918749829526
+  },
+  {
+   "a": "Motor",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 86.5895490333487,
+   "b": "Motor (8)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     8.722674999997787,
+     -8.352642547302196,
+     -1.9999999999999738
+    ],
+    "min": [
+     3.777325000002255,
+     -13.297992547297728,
+     -5.000000000000034
+    ]
+   },
+   "center": [
+    6.250000000000021,
+    -10.825317547299958,
+    -3.3865942280776657
+   ],
+   "intent": "unintended",
+   "volume_mm3": 11.769187498294999
+  },
+  {
+   "a": "Motor (5)",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 87.6395857866745,
+   "b": "Motor (6)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     9.250000000000002,
+     13.825317547305,
+     3.673940397441e-16
+    ],
+    "min": [
+     3.25,
+     7.825317547305,
+     -2.372674999999021
+    ]
+   },
+   "center": [
+    6.249999999999935,
+    10.825317547304987,
+    -1.2236448448102242
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031837705747
+  },
+  {
+   "a": "Motor (5)",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 87.63958578662474,
+   "b": "Motor (7)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -9.5,
+     3.0,
+     3.673940397441e-16
+    ],
+    "min": [
+     -15.5,
+     -3.0000000000000555,
+     -2.3726749999983
+    ]
+   },
+   "center": [
+    -12.499999999999977,
+    5.367313145028397e-13,
+    -1.2236448448102248
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031837705736
+  },
+  {
+   "a": "Motor (5)",
+   "a_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 87.63958578668495,
+   "b": "Motor (8)",
+   "b_part": {
+    "component": "V8_R2_Actuator_BM50_24to1",
+    "path": [
+     "V8_R2_Actuator_BM50_24to1:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     9.25,
+     -7.825317547299999,
+     3.673940397441e-16
+    ],
+    "min": [
+     3.25,
+     -13.8253175473,
+     -2.372674999999593
+    ]
+   },
+   "center": [
+    6.250000000000021,
+    -10.82531754729994,
+    -1.2236448448102244
+   ],
+   "intent": "unintended",
+   "volume_mm3": 18.621031837705736
+  }
+ ],
+ "ms": 2577.246,
+ "pairs_candidate": 114,
+ "pairs_cleared": 87,
+ "pairs_excluded": 0,
+ "pairs_intersected": 27,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [
+  {
+   "a": "Motor",
+   "b": "Motor (4)",
+   "boolean_ms": 1250.843,
+   "ms": 1970.679,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor",
+   "b": "Motor (5)",
+   "boolean_ms": 1831.793,
+   "ms": 1908.674,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor (5)",
+   "b": "Motor (8)",
+   "boolean_ms": 1414.281,
+   "ms": 1431.854,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor (5)",
+   "b": "Motor (7)",
+   "boolean_ms": 1338.891,
+   "ms": 1375.458,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor (5)",
+   "b": "Motor (6)",
+   "boolean_ms": 1268.089,
+   "ms": 1307.954,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor",
+   "b": "Motor (7)",
+   "boolean_ms": 1204.622,
+   "ms": 1269.281,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor",
+   "b": "Motor (6)",
+   "boolean_ms": 1135.391,
+   "ms": 1225.675,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "Motor",
+   "b": "Motor (8)",
+   "boolean_ms": 1160.858,
+   "ms": 1191.902,
+   "tessellate_ms": 0.0
+  }
+ ],
+ "tessellate_ms": 0.0,
+ "threads": 16,
+ "truncated": false,
+ "unchecked": []
+}

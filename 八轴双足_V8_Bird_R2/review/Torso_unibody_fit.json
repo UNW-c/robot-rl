@@ -1,0 +1,77 @@
+{
+ "boolean_ms": 4219.031,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 71,
+ "count": 0,
+ "interferences": [],
+ "ms": 2789.053,
+ "pairs_candidate": 212,
+ "pairs_cleared": 170,
+ "pairs_excluded": 0,
+ "pairs_intersected": 42,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [
+  {
+   "a": "LRoll_Lid",
+   "b": "TorsoFrame",
+   "boolean_ms": 453.77,
+   "ms": 453.818,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "LRoll_Backplate",
+   "b": "TorsoFrame",
+   "boolean_ms": 438.284,
+   "ms": 438.3,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "RRoll_Backplate",
+   "b": "TorsoFrame",
+   "boolean_ms": 421.431,
+   "ms": 421.449,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "RRoll_Lid",
+   "b": "TorsoFrame",
+   "boolean_ms": 387.037,
+   "ms": 387.062,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "DrvBolt0Nut",
+   "b": "TorsoFrame",
+   "boolean_ms": 247.218,
+   "ms": 247.249,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "DrvBolt2Nut",
+   "b": "TorsoFrame",
+   "boolean_ms": 208.558,
+   "ms": 208.573,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "DrvBolt1Nut",
+   "b": "TorsoFrame",
+   "boolean_ms": 207.875,
+   "ms": 207.895,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "DrvBolt3Nut",
+   "b": "TorsoFrame",
+   "boolean_ms": 175.151,
+   "ms": 175.178,
+   "tessellate_ms": 0.0
+  }
+ ],
+ "tessellate_ms": 0.0,
+ "threads": 16,
+ "truncated": false,
+ "unchecked": []
+}

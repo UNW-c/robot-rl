@@ -1,0 +1,12 @@
+{
+ "content": [
+  {
+   "text": "invalid parameters for `inspect.section`: unknown key `enable`; also unknown key `normal`; unknown key `origin` (find_commands {\"query\": \"inspect.section\", \"detail\": true} gives its parameters)",
+   "type": "text"
+  }
+ ],
+ "isError": true,
+ "structuredContent": {
+  "result": "invalid parameters for `inspect.section`: unknown key `enable`; also unknown key `normal`; unknown key `origin` (find_commands {\"query\": \"inspect.section\", \"detail\": true} gives its parameters)"
+ }
+}

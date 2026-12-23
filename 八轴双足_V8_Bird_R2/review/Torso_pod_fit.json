@@ -1,0 +1,288 @@
+{
+ "boolean_ms": 6656.195,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 93,
+ "count": 5,
+ "interferences": [
+  {
+   "a": "HostBolt0Nut",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 40.182926172365434,
+   "b": "ElecTray",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -26.82457351945,
+     -22.25,
+     296.58
+    ],
+    "min": [
+     -33.17542648054,
+     -27.75,
+     296.38
+    ]
+   },
+   "center": [
+    -29.999999999992347,
+    -25.0,
+    296.47999999999996
+   ],
+   "intent": "unintended",
+   "volume_mm3": 3.4236131391269047
+  },
+  {
+   "a": "HostBolt1Nut",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 40.18292617236537,
+   "b": "ElecTray",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     -26.82457351945,
+     29.75,
+     296.58
+    ],
+    "min": [
+     -33.17542648054,
+     24.25,
+     296.38
+    ]
+   },
+   "center": [
+    -29.999999999992344,
+    27.0,
+    296.47999999999996
+   ],
+   "intent": "unintended",
+   "volume_mm3": 3.4236131391269016
+  },
+  {
+   "a": "HostBolt2Nut",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 40.182926172297186,
+   "b": "ElecTray",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     37.175426480543,
+     -22.25,
+     296.58
+    ],
+    "min": [
+     30.824573519457,
+     -27.75,
+     296.38
+    ]
+   },
+   "center": [
+    34.0,
+    -25.0,
+    296.48
+   ],
+   "intent": "unintended",
+   "volume_mm3": 3.4236131391203055
+  },
+  {
+   "a": "HostBolt3Nut",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 40.18292617229712,
+   "b": "ElecTray",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     37.175426480543,
+     29.75,
+     296.58
+    ],
+    "min": [
+     30.824573519457,
+     24.25,
+     296.38
+    ]
+   },
+   "center": [
+    34.0,
+    27.0,
+    296.48
+   ],
+   "intent": "unintended",
+   "volume_mm3": 3.4236131391203024
+  },
+  {
+   "a": "ElecTray",
+   "a_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "area_mm2": 598.9550335558795,
+   "b": "ElecCover",
+   "b_part": {
+    "component": "Torso",
+    "path": [
+     "Torso:1"
+    ],
+    "path_ids": [
+     2
+    ]
+   },
+   "bbox": {
+    "max": [
+     38.5,
+     47.1,
+     298.78
+    ],
+    "min": [
+     -34.5,
+     -47.1,
+     292.28
+    ]
+   },
+   "center": [
+    9.607357301458094,
+    -5.689123354288246e-15,
+    295.37455598455597
+   ],
+   "intent": "unintended",
+   "volume_mm3": 371.59852475517886
+  }
+ ],
+ "ms": 2998.431,
+ "pairs_candidate": 258,
+ "pairs_cleared": 215,
+ "pairs_excluded": 0,
+ "pairs_intersected": 43,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [
+  {
+   "a": "PodMount3",
+   "b": "ElecTray",
+   "boolean_ms": 485.61,
+   "ms": 485.628,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "PodMount2",
+   "b": "ElecTray",
+   "boolean_ms": 469.062,
+   "ms": 469.078,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "RRoll_Backplate",
+   "b": "PelvisChassis",
+   "boolean_ms": 382.292,
+   "ms": 382.307,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "LRoll_Lid",
+   "b": "PelvisChassis",
+   "boolean_ms": 360.573,
+   "ms": 360.624,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "LRoll_Backplate",
+   "b": "PelvisChassis",
+   "boolean_ms": 336.881,
+   "ms": 336.9,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "RRoll_Lid",
+   "b": "PelvisChassis",
+   "boolean_ms": 329.25,
+   "ms": 329.288,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "DrvBolt3Nut",
+   "b": "ElecTray",
+   "boolean_ms": 290.741,
+   "ms": 290.752,
+   "tessellate_ms": 0.0
+  },
+  {
+   "a": "HostBolt0Nut",
+   "b": "ElecTray",
+   "boolean_ms": 269.371,
+   "ms": 287.764,
+   "tessellate_ms": 0.0
+  }
+ ],
+ "tessellate_ms": 0.0,
+ "threads": 16,
+ "truncated": false,
+ "unchecked": []
+}

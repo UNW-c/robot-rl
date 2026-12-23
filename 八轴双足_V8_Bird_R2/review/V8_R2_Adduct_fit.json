@@ -1,0 +1,20 @@
+{
+ "boolean_ms": 0.0,
+ "budget_exceeded": false,
+ "budget_s": 90.0,
+ "checked": 309,
+ "count": 0,
+ "interferences": [],
+ "ms": 1718.942,
+ "pairs_candidate": 453,
+ "pairs_cleared": 453,
+ "pairs_excluded": 0,
+ "pairs_intersected": 0,
+ "pairs_not_checked": 0,
+ "skipped_pairs": 0,
+ "slowest": [],
+ "tessellate_ms": 0.0,
+ "threads": 0,
+ "truncated": false,
+ "unchecked": []
+}
