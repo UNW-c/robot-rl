@@ -1,0 +1,112 @@
+{
+  "stage": "W3",
+  "stage_name": "W3 \u8fde\u7eed\u4ea4\u66ff\u8fc8\u6b65",
+  "phase": "training",
+  "threshold": 0.9,
+  "groups": [
+    "swing_left",
+    "swing_right"
+  ],
+  "streak": 0,
+  "required_streak": 3,
+  "checks": 4,
+  "passed_stages": [],
+  "complete": false,
+  "awaiting_review": false,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 24576,
+  "target_steps": 24576,
+  "best": {
+    "stage": "W3",
+    "steps": 7680,
+    "rates": {
+      "swing_left": 0.75,
+      "swing_right": 1.0
+    },
+    "min_rate": 0.75,
+    "mean_rate": 0.875,
+    "trials": 4,
+    "score": 0.75
+  },
+  "bests": {
+    "W3": {
+      "stage": "W3",
+      "steps": 7680,
+      "rates": {
+        "swing_left": 0.75,
+        "swing_right": 1.0
+      },
+      "min_rate": 0.75,
+      "mean_rate": 0.875,
+      "trials": 4,
+      "score": 0.75
+    }
+  },
+  "history": [
+    {
+      "stage": "W3",
+      "kind": "eval",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "swing_left": 0.75,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W3",
+      "kind": "eval",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 2,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.75
+      }
+    },
+    {
+      "stage": "W3",
+      "kind": "eval",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 3,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.75
+      }
+    },
+    {
+      "stage": "W3",
+      "kind": "eval",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 4,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.75
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W3",
+    "steps": 24576,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 0.85
+    },
+    "min_rate": 0.85,
+    "mean_rate": 0.925,
+    "trials": 20
+  },
+  "global_seed": 53
+}

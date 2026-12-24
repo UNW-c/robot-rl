@@ -1,0 +1,18 @@
+{
+  "workers": 3,
+  "w2_residual_scale": null,
+  "torque_mode": "bm50-peak",
+  "steps": 24576,
+  "rollout": 256,
+  "exploration_std": null,
+  "seed": 53,
+  "samples": 3,
+  "stage": "W3",
+  "resume": null,
+  "init": "runs\\v8_w2_bird_residual_01\\stage_W2.zip",
+  "auto_promote": false,
+  "eval_every": 8192,
+  "eval_trials": 4,
+  "final_trials": 20,
+  "out": "runs\\v8_w3_free_stride_01"
+}

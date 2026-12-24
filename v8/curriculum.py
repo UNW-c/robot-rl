@@ -1,0 +1,202 @@
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass(frozen=True)
+class StageSpec:
+    stage: str
+    name: str
+    threshold: float
+    groups: tuple
+    reset_roll_deg: float
+    reset_pitch_deg: float
+    reset_joint_deg: float
+    reset_spin_rad_s: float = 0.0
+    push_force_n: float = 0.0
+    push_min_n: float = 0.0
+    push_duration_ms: int = 100
+    push_start_ms: int = 1000
+    hold_ms: int = 2000
+    obs_dim: int = 24
+    exploration_std: float = 0.2
+
+
+STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3')
+REQUIRED_STREAK = 3
+PUSH_DIRECTIONS = {
+    'push_x+': (1.0, 0.0),
+    'push_x-': (-1.0, 0.0),
+    'push_y+': (0.0, 1.0),
+    'push_y-': (0.0, -1.0),
+}
+W1_GROUPS = ('lean_left', 'lean_right', 'center')
+W2_GROUPS = ('swing_left', 'swing_right')
+RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
+                *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
+STAGES = {
+    'S1': StageSpec(
+        stage='S1',
+        name='S1 微屈站立保持',
+        threshold=0.95,
+        groups=('nominal', 'pitch', 'roll', 'joint'),
+        reset_roll_deg=0.5,
+        reset_pitch_deg=1.0,
+        reset_joint_deg=1.0,
+    ),
+    'S2': StageSpec(
+        stage='S2',
+        name='S2 姿态恢复',
+        threshold=0.95,
+        groups=('pitch', 'roll', 'joint', 'combined'),
+        reset_roll_deg=2.0,
+        reset_pitch_deg=3.0,
+        reset_joint_deg=4.0,
+        reset_spin_rad_s=0.5,
+    ),
+    'S3': StageSpec(
+        stage='S3',
+        name='S3 抗推恢复',
+        threshold=0.90,
+        groups=tuple(PUSH_DIRECTIONS),
+        reset_roll_deg=0.5,
+        reset_pitch_deg=1.0,
+        reset_joint_deg=1.0,
+        push_force_n=1.5,
+        push_min_n=0.5,
+        push_duration_ms=100,
+        push_start_ms=1000,
+    ),
+    'W1': StageSpec(
+        stage='W1',
+        name='W1 双支撑重心跟随',
+        threshold=0.95,
+        groups=W1_GROUPS,
+        reset_roll_deg=2.5,
+        reset_pitch_deg=1.0,
+        reset_joint_deg=1.0,
+        hold_ms=200,
+        obs_dim=24,
+    ),
+    'W2': StageSpec(
+        stage='W2',
+        name='W2 单脚卸载与落地',
+        threshold=0.90,
+        groups=W2_GROUPS,
+        reset_roll_deg=0.5,
+        reset_pitch_deg=1.0,
+        reset_joint_deg=1.0,
+        hold_ms=200,
+        obs_dim=26,
+        exploration_std=0.5,
+    ),
+    'W3': StageSpec(
+        stage='W3', name='W3 连续交替迈步', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        obs_dim=28, exploration_std=0.2,
+    ),
+}
+
+
+@dataclass
+class Progress:
+    stage: str = 'S1'
+    streak: int = 0
+    checks: int = 0
+    passed_stages: list = field(default_factory=list)
+    complete: bool = False
+    awaiting_review: bool = False
+    history: list = field(default_factory=list)
+
+    @property
+    def spec(self):
+        return STAGES[self.stage]
+
+    @property
+    def next_stage(self):
+        index = STAGE_ORDER.index(self.stage)
+        if index + 1 >= len(STAGE_ORDER):
+            return None
+        return STAGE_ORDER[index + 1]
+
+    def _score(self, rates):
+        spec = self.spec
+        missing = [group for group in spec.groups if group not in rates]
+        if missing:
+            raise ValueError(f'Missing evaluation groups for {self.stage}: {missing}')
+        return float(min(rates[group] for group in spec.groups))
+
+    def record(self, rates):
+        score = self._score(rates)
+        passed = score >= self.spec.threshold
+        self.checks += 1
+        self.streak = self.streak + 1 if passed else 0
+        self.history.append({
+            'stage': self.stage,
+            'kind': 'eval',
+            'score': score,
+            'threshold': self.spec.threshold,
+            'passed': passed,
+            'streak': self.streak,
+            'checks': self.checks,
+            'rates': dict(rates),
+        })
+        return score, self.streak >= REQUIRED_STREAK
+
+    def confirm(self, rates):
+        score = self._score(rates)
+        passed = score >= self.spec.threshold
+        self.checks += 1
+        self.history.append({
+            'stage': self.stage,
+            'kind': 'gate',
+            'score': score,
+            'threshold': self.spec.threshold,
+            'passed': passed,
+            'streak': self.streak if passed else 0,
+            'checks': self.checks,
+            'rates': dict(rates),
+        })
+        if passed:
+            self.promote()
+        else:
+            self.streak = 0
+        return passed, score
+
+    def promote(self):
+        if self.stage not in self.passed_stages:
+            self.passed_stages.append(self.stage)
+        self.awaiting_review = True
+        self.streak = REQUIRED_STREAK
+        if self.next_stage is None:
+            self.complete = True
+
+    def advance_auto(self):
+        if not self.awaiting_review:
+            return False
+        next_stage = self.next_stage
+        if next_stage is None:
+            return False
+        self.stage = next_stage
+        self.streak = 0
+        self.checks = 0
+        self.awaiting_review = False
+        return True
+
+    def override_stage(self, stage):
+        if stage not in STAGES:
+            raise ValueError(f'Unknown stage: {stage}')
+        self.stage = stage
+        self.streak = 0
+        self.checks = 0
+        self.awaiting_review = False
+        self.complete = False
+
+    def to_dict(self):
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, saved):
+        allowed = {key: saved[key] for key in cls.__dataclass_fields__ if key in saved}
+        progress = cls(**allowed)
+        if progress.stage not in STAGES:
+            raise ValueError(f'Unknown saved stage: {progress.stage}')
+        return progress

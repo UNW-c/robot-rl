@@ -1,0 +1,178 @@
+<?xml version='1.0' encoding='utf8'?>
+<mujoco model="V8_Bird_R2 | 6-DOF Reinforced Reverse-Knee | Decoupled Pod">
+  <compiler angle="radian" meshdir="meshes" inertiafromgeom="false" />
+  <option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="5" tolerance="1e-10" iterations="60" />
+  <visual>
+    <global azimuth="130" elevation="-14" offwidth="1280" offheight="800" />
+    <map znear="0.003" />
+  </visual>
+  <asset>
+    <texture name="checker" type="2d" builtin="checker" width="256" height="256" rgb1=".24 .31 .37" rgb2=".32 .40 .46" />
+    <material name="tiles" texture="checker" texrepeat="6 6" texuniform="true" />
+    <mesh name="Torso_243549" file="Torso_243549.stl" inertia="shell" />
+    <mesh name="Torso_92ACBB" file="Torso_92ACBB.stl" inertia="shell" />
+    <mesh name="Torso_384E60" file="Torso_384E60.stl" inertia="shell" />
+    <mesh name="Torso_D5E4EB" file="Torso_D5E4EB.stl" inertia="shell" />
+    <mesh name="Torso_E99030" file="Torso_E99030.stl" inertia="shell" />
+    <mesh name="Torso_14856B" file="Torso_14856B.stl" inertia="shell" />
+    <mesh name="Torso_147D9D" file="Torso_147D9D.stl" inertia="shell" />
+    <mesh name="L_Hip_243549" file="L_Hip_243549.stl" inertia="shell" />
+    <mesh name="L_Hip_92ACBB" file="L_Hip_92ACBB.stl" inertia="shell" />
+    <mesh name="L_Hip_384E60" file="L_Hip_384E60.stl" inertia="shell" />
+    <mesh name="L_Hip_147D9D" file="L_Hip_147D9D.stl" inertia="shell" />
+    <mesh name="L_Hip_D5E4EB" file="L_Hip_D5E4EB.stl" inertia="shell" />
+    <mesh name="L_Thigh_243549" file="L_Thigh_243549.stl" inertia="shell" />
+    <mesh name="L_Thigh_92ACBB" file="L_Thigh_92ACBB.stl" inertia="shell" />
+    <mesh name="L_Thigh_384E60" file="L_Thigh_384E60.stl" inertia="shell" />
+    <mesh name="L_Thigh_147D9D" file="L_Thigh_147D9D.stl" inertia="shell" />
+    <mesh name="L_Thigh_D5E4EB" file="L_Thigh_D5E4EB.stl" inertia="shell" />
+    <mesh name="L_Shin_92ACBB" file="L_Shin_92ACBB.stl" inertia="shell" />
+    <mesh name="L_Shin_384E60" file="L_Shin_384E60.stl" inertia="shell" />
+    <mesh name="L_Shin_D5E4EB" file="L_Shin_D5E4EB.stl" inertia="shell" />
+    <mesh name="L_Shin_147D9D" file="L_Shin_147D9D.stl" inertia="shell" />
+    <mesh name="L_Shin_162534" file="L_Shin_162534.stl" inertia="shell" />
+    <mesh name="R_Hip_243549" file="R_Hip_243549.stl" inertia="shell" />
+    <mesh name="R_Hip_92ACBB" file="R_Hip_92ACBB.stl" inertia="shell" />
+    <mesh name="R_Hip_384E60" file="R_Hip_384E60.stl" inertia="shell" />
+    <mesh name="R_Hip_147D9D" file="R_Hip_147D9D.stl" inertia="shell" />
+    <mesh name="R_Hip_D5E4EB" file="R_Hip_D5E4EB.stl" inertia="shell" />
+    <mesh name="R_Thigh_243549" file="R_Thigh_243549.stl" inertia="shell" />
+    <mesh name="R_Thigh_92ACBB" file="R_Thigh_92ACBB.stl" inertia="shell" />
+    <mesh name="R_Thigh_384E60" file="R_Thigh_384E60.stl" inertia="shell" />
+    <mesh name="R_Thigh_147D9D" file="R_Thigh_147D9D.stl" inertia="shell" />
+    <mesh name="R_Thigh_D5E4EB" file="R_Thigh_D5E4EB.stl" inertia="shell" />
+    <mesh name="R_Shin_92ACBB" file="R_Shin_92ACBB.stl" inertia="shell" />
+    <mesh name="R_Shin_384E60" file="R_Shin_384E60.stl" inertia="shell" />
+    <mesh name="R_Shin_D5E4EB" file="R_Shin_D5E4EB.stl" inertia="shell" />
+    <mesh name="R_Shin_147D9D" file="R_Shin_147D9D.stl" inertia="shell" />
+    <mesh name="R_Shin_162534" file="R_Shin_162534.stl" inertia="shell" />
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 0.05" material="tiles" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" />
+    <light pos="0.4 -1.0 2.0" dir="-0.2 0.5 -1" directional="true" />
+    <body name="Torso" pos="0 0 0.224">
+      <freejoint name="base" />
+      <site name="imu_site" pos="-0.008 0.0 0.075" size="0.003" rgba="1 0.5 0 0" />
+      <inertial mass="1.052992012" pos="-0.02882999023 3.170081948e-05 0.01535319017" fullinertia="0.002941635011 0.002080193454 0.003028256549 -1.39959649e-06 -0.0003567357357 -2.122943351e-06" />
+      <geom type="mesh" mesh="Torso_243549" rgba="0.1411764706 0.2078431373 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_E99030" rgba="0.9137254902 0.5647058824 0.1882352941 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_14856B" rgba="0.07843137255 0.5215686275 0.4196078431 1" contype="0" conaffinity="0" group="2" />
+      <geom type="mesh" mesh="Torso_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+      <geom name="torso_col" type="box" pos="-0.010 0 0.032" size="0.056 0.056 0.060" group="3" rgba=".5 .3 .1 0" friction="0.5 0.005 0.0005" solref="0.004 1" solimp="0.95 0.99 0.001" />
+      <body name="L_Hip" pos="-0.014 0.056 0">
+        <joint name="L_hip_roll" axis="1 0 0" range="-0.3141592654 0.5235987756" armature="0.3238916137" damping="0.025" frictionloss="0.02" />
+        <inertial mass="0.4104552394" pos="0.04329555217 0.04378777207 -0.01436550956" fullinertia="0.0003353303745 0.0002685462432 0.000392069635 -5.876398316e-05 2.628983597e-05 2.061336854e-05" />
+        <geom type="mesh" mesh="L_Hip_243549" rgba="0.1411764706 0.2078431373 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="L_Hip_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="L_Hip_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="L_Hip_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="L_Hip_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+        <geom name="L_hip_col" type="cylinder" pos="0.0475 0.045 -0.016" euler="1.5707963268 0 0" size="0.036 0.035" group="3" rgba=".5 .3 .1 0" />
+        <body name="L_Thigh" pos="0.0475 0.004 -0.016">
+          <joint name="L_hip_pitch" axis="0 1 0" range="-0.6108652382 1.134464014" armature="0.006912" damping="0.008" frictionloss="0.015" />
+          <inertial mass="0.4222796462" pos="-7.610743865e-05 0.03924862348 -0.08599475332" fullinertia="0.0005855049686 0.0004520931934 0.0003224770406 5.251187621e-07 -2.766524958e-07 0.0001192208059" />
+          <geom type="mesh" mesh="L_Thigh_243549" rgba="0.1411764706 0.2078431373 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="L_Thigh_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="L_Thigh_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="L_Thigh_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="L_Thigh_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+          <geom name="L_knee_col" type="cylinder" pos="0 0.041 -0.095" euler="1.5707963268 0 0" size="0.036 0.035" group="3" rgba=".5 .3 .1 0" />
+          <body name="L_Shin" pos="0 0 -0.095">
+            <joint name="L_knee_pitch" axis="0 1 0" range="-1.832595715 0" armature="0.006912" damping="0.008" frictionloss="0.015" />
+            <inertial mass="0.06154248214" pos="-0.001408907843 0.002675727085 -0.05663694633" fullinertia="0.0001480805734 0.0001520441192 1.199321086e-05 -2.320061007e-07 -2.175103495e-06 -9.494731271e-06" />
+            <geom type="mesh" mesh="L_Shin_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="L_Shin_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="L_Shin_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="L_Shin_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="L_Shin_162534" rgba="0.0862745098 0.1450980392 0.2039215686 1" contype="0" conaffinity="0" group="2" />
+            <geom name="L_shin_col" type="capsule" fromto="0 0 -0.015 0 0 -0.082" size="0.008" group="3" rgba=".5 .3 .1 0" />
+            <body name="L_FootFrame" pos="0 0 -0.095" quat="0.9816271834 0 0.1908089954 0">
+              <inertial mass="1e-6" pos="0 0 0" diaginertia="1e-9 1e-9 1e-9" />
+              <geom name="L_foot_flat" type="box" pos="0.001 0 -0.014" size="0.020 0.013 0.004" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="L_foot_fwd1" type="capsule" fromto="0.0245 -0.009 -0.0117 0.0245 0.009 -0.0117" size="0.0055" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="L_foot_fwd2" type="capsule" fromto="0.032 -0.005 -0.0098 0.032 0.005 -0.0098" size="0.0048" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="L_foot_aft1" type="capsule" fromto="-0.0225 -0.009 -0.0117 -0.0225 0.009 -0.0117" size="0.0055" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="L_foot_aft2" type="capsule" fromto="-0.03 -0.005 -0.0098 -0.03 0.005 -0.0098" size="0.0048" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <site name="L_foot" type="box" pos="0.001 0 -0.014" size="0.038 0.017 0.006" rgba="0 0 0 0" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="R_Hip" pos="-0.014 -0.056 0">
+        <joint name="R_hip_roll" axis="-1 0 0" range="-0.3141592654 0.5235987756" armature="0.3238916137" damping="0.025" frictionloss="0.02" />
+        <inertial mass="0.4104552394" pos="0.04329555033 -0.04378777299 -0.0143655102" fullinertia="0.0003353303963 0.0002685462282 0.0003920696404 5.876397202e-05 2.628984138e-05 -2.061337407e-05" />
+        <geom type="mesh" mesh="R_Hip_243549" rgba="0.1411764706 0.2078431373 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="R_Hip_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="R_Hip_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="R_Hip_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+        <geom type="mesh" mesh="R_Hip_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+        <geom name="R_hip_col" type="cylinder" pos="0.0475 -0.045 -0.016" euler="1.5707963268 0 0" size="0.036 0.035" group="3" rgba=".5 .3 .1 0" />
+        <body name="R_Thigh" pos="0.0475 -0.004 -0.016">
+          <joint name="R_hip_pitch" axis="0 1 0" range="-0.6108652382 1.134464014" armature="0.006912" damping="0.008" frictionloss="0.015" />
+          <inertial mass="0.4222796462" pos="-7.61091727e-05 -0.03924862444 -0.08599475395" fullinertia="0.0005855049936 0.0004520931884 0.0003224770506 -5.251331142e-07 -2.766537879e-07 -0.0001192208142" />
+          <geom type="mesh" mesh="R_Thigh_243549" rgba="0.1411764706 0.2078431373 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="R_Thigh_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="R_Thigh_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="R_Thigh_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+          <geom type="mesh" mesh="R_Thigh_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+          <geom name="R_knee_col" type="cylinder" pos="0 -0.041 -0.095" euler="1.5707963268 0 0" size="0.036 0.035" group="3" rgba=".5 .3 .1 0" />
+          <body name="R_Shin" pos="0 0 -0.095">
+            <joint name="R_knee_pitch" axis="0 1 0" range="-1.832595715 0" armature="0.006912" damping="0.008" frictionloss="0.015" />
+            <inertial mass="0.06154248214" pos="-0.001408907848 -0.002675727082 -0.05663694631" fullinertia="0.0001480805734 0.0001520441192 1.199321085e-05 2.320061071e-07 -2.175103507e-06 9.494731273e-06" />
+            <geom type="mesh" mesh="R_Shin_92ACBB" rgba="0.5725490196 0.6745098039 0.7333333333 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="R_Shin_384E60" rgba="0.2196078431 0.3058823529 0.3764705882 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="R_Shin_D5E4EB" rgba="0.8352941176 0.8941176471 0.9215686275 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="R_Shin_147D9D" rgba="0.07843137255 0.4901960784 0.6156862745 1" contype="0" conaffinity="0" group="2" />
+            <geom type="mesh" mesh="R_Shin_162534" rgba="0.0862745098 0.1450980392 0.2039215686 1" contype="0" conaffinity="0" group="2" />
+            <geom name="R_shin_col" type="capsule" fromto="0 0 -0.015 0 0 -0.082" size="0.008" group="3" rgba=".5 .3 .1 0" />
+            <body name="R_FootFrame" pos="0 0 -0.095" quat="0.9816271834 0 0.1908089954 0">
+              <inertial mass="1e-6" pos="0 0 0" diaginertia="1e-9 1e-9 1e-9" />
+              <geom name="R_foot_flat" type="box" pos="0.001 0 -0.014" size="0.020 0.013 0.004" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="R_foot_fwd1" type="capsule" fromto="0.0245 -0.009 -0.0117 0.0245 0.009 -0.0117" size="0.0055" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="R_foot_fwd2" type="capsule" fromto="0.032 -0.005 -0.0098 0.032 0.005 -0.0098" size="0.0048" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="R_foot_aft1" type="capsule" fromto="-0.0225 -0.009 -0.0117 -0.0225 0.009 -0.0117" size="0.0055" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <geom name="R_foot_aft2" type="capsule" fromto="-0.03 -0.005 -0.0098 -0.03 0.005 -0.0098" size="0.0048" friction="0.6 0.005 0.0005" condim="3" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.1 0.8 0.5 0" group="3" />
+              <site name="R_foot" type="box" pos="0.001 0 -0.014" size="0.038 0.017 0.006" rgba="0 0 0 0" />
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="motor_L_hip_roll" joint="L_hip_roll" ctrlrange="-1.04372352 1.04372352" gear="1" />
+    <motor name="motor_L_hip_pitch" joint="L_hip_pitch" ctrlrange="-1.065024 1.065024" gear="1" />
+    <motor name="motor_L_knee_pitch" joint="L_knee_pitch" ctrlrange="-1.065024 1.065024" gear="1" />
+    <motor name="motor_R_hip_roll" joint="R_hip_roll" ctrlrange="-1.04372352 1.04372352" gear="1" />
+    <motor name="motor_R_hip_pitch" joint="R_hip_pitch" ctrlrange="-1.065024 1.065024" gear="1" />
+    <motor name="motor_R_knee_pitch" joint="R_knee_pitch" ctrlrange="-1.065024 1.065024" gear="1" />
+  </actuator>
+  <sensor>
+    <accelerometer name="accelerometer" site="imu_site" />
+    <gyro name="gyro" site="imu_site" />
+    <framequat name="orientation" objtype="site" objname="imu_site" />
+    <touch name="L_foot" site="L_foot" />
+    <jointpos name="jointpos_L_hip_roll" joint="L_hip_roll" />
+    <jointvel name="jointvel_L_hip_roll" joint="L_hip_roll" />
+    <actuatorfrc name="torque_L_hip_roll" actuator="motor_L_hip_roll" />
+    <jointpos name="jointpos_L_hip_pitch" joint="L_hip_pitch" />
+    <jointvel name="jointvel_L_hip_pitch" joint="L_hip_pitch" />
+    <actuatorfrc name="torque_L_hip_pitch" actuator="motor_L_hip_pitch" />
+    <jointpos name="jointpos_L_knee_pitch" joint="L_knee_pitch" />
+    <jointvel name="jointvel_L_knee_pitch" joint="L_knee_pitch" />
+    <actuatorfrc name="torque_L_knee_pitch" actuator="motor_L_knee_pitch" />
+    <touch name="R_foot" site="R_foot" />
+    <jointpos name="jointpos_R_hip_roll" joint="R_hip_roll" />
+    <jointvel name="jointvel_R_hip_roll" joint="R_hip_roll" />
+    <actuatorfrc name="torque_R_hip_roll" actuator="motor_R_hip_roll" />
+    <jointpos name="jointpos_R_hip_pitch" joint="R_hip_pitch" />
+    <jointvel name="jointvel_R_hip_pitch" joint="R_hip_pitch" />
+    <actuatorfrc name="torque_R_hip_pitch" actuator="motor_R_hip_pitch" />
+    <jointpos name="jointpos_R_knee_pitch" joint="R_knee_pitch" />
+    <jointvel name="jointvel_R_knee_pitch" joint="R_knee_pitch" />
+    <actuatorfrc name="torque_R_knee_pitch" actuator="motor_R_knee_pitch" />
+  </sensor>
+</mujoco>

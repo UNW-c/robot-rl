@@ -1,0 +1,16 @@
+{
+  "workers": 6,
+  "steps": 32768,
+  "rollout": 256,
+  "exploration_std": 0.2,
+  "seed": 42,
+  "samples": 3,
+  "stage": "S3",
+  "resume": null,
+  "init": "runs\\v8_s2_6w_01\\stage_S2.zip",
+  "auto_promote": false,
+  "eval_every": 6144,
+  "eval_trials": 12,
+  "final_trials": 20,
+  "out": "runs\\v8_s3_6w_01"
+}

@@ -1,0 +1,116 @@
+{
+  "stage": "W2",
+  "stage_name": "W2 \u5355\u811a\u5378\u8f7d\u4e0e\u843d\u5730",
+  "phase": "complete",
+  "threshold": 0.9,
+  "groups": [
+    "swing_left",
+    "swing_right"
+  ],
+  "streak": 3,
+  "required_streak": 3,
+  "checks": 4,
+  "passed_stages": [
+    "W2"
+  ],
+  "complete": true,
+  "awaiting_review": true,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 23040,
+  "target_steps": 24576,
+  "best": {
+    "stage": "W2",
+    "steps": 7680,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 4,
+    "score": 1.0
+  },
+  "bests": {
+    "W2": {
+      "stage": "W2",
+      "steps": 7680,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 4,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "W2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 1,
+      "checks": 1,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 2,
+      "checks": 2,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 3,
+      "checks": 3,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W2",
+      "kind": "gate",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 3,
+      "checks": 4,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W2",
+    "steps": 23040,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "score": 1.0,
+    "passed": true
+  },
+  "global_seed": 53
+}

@@ -1,0 +1,33 @@
+{
+  "stage": "W1",
+  "name": "W1 \u53cc\u652f\u6491\u91cd\u5fc3\u8ddf\u968f",
+  "passed_steps": 18432,
+  "gate": {
+    "stage": "W1",
+    "steps": 18432,
+    "rates": {
+      "lean_left": 1.0,
+      "lean_right": 1.0,
+      "center": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "score": 1.0,
+    "passed": true
+  },
+  "best": {
+    "stage": "W1",
+    "steps": 6144,
+    "rates": {
+      "lean_left": 1.0,
+      "lean_right": 1.0,
+      "center": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 12,
+    "score": 1.0
+  },
+  "next_stage": null
+}

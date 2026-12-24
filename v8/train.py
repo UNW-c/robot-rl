@@ -1,0 +1,493 @@
+import argparse
+import csv
+import json
+import logging
+import os
+import shutil
+import time
+from dataclasses import asdict
+from datetime import datetime
+from functools import partial
+from pathlib import Path
+
+import numpy as np
+import psutil
+import torch
+from stable_baselines3 import PPO
+from stable_baselines3.common.callbacks import BaseCallback
+from stable_baselines3.common.logger import configure
+from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
+
+from .curriculum import REQUIRED_STREAK, STAGE_ORDER, STAGES, Progress
+from .environment import Settings, V8StandEnv
+
+
+log = logging.getLogger(__name__)
+MONITOR_FIELDS = (
+    'stage', 'group', 'phase', 'is_success', 'outcome', 'tilt_deg', 'torso_z_mm',
+    'joint_error_max_deg', 'spin_rad_s', 'held_ms', 'left_load_ratio',
+    'completed_steps', 'dx_mm', 'dy_mm',
+    'target_left_ratio', 'shift_error', 'swing_side', 'clock_phase', 'swing_clearance_mm',
+    'max_clearance_mm', 'leg_shortening_mm', 'swing_force_n', 'support_force_n',
+    'swing_unloaded', 'lift_reached', 'recontacted', 'reward_total',
+    'rew_pose', 'rew_upright', 'rew_height', 'rew_contact', 'rew_shift',
+    'rew_unload', 'rew_lift', 'rew_gait_shape', 'rew_leg_shorten',
+    'rew_spin_penalty', 'rew_linvel_penalty', 'rew_joint_vel_penalty',
+    'rew_torque_penalty', 'rew_smooth_penalty',
+)
+
+
+def make_env(cfg, capture, stage):
+    os.environ['OMP_NUM_THREADS'] = '1'
+    os.environ['OPENBLAS_NUM_THREADS'] = '1'
+    os.environ['MKL_NUM_THREADS'] = '1'
+    return V8StandEnv(cfg, capture=capture, stage=stage)
+
+
+def _new_policy(args, monitor, batch):
+    return PPO('MlpPolicy', monitor, n_steps=args.rollout,
+               batch_size=min(128, batch), n_epochs=6, gamma=0.99, gae_lambda=0.96,
+               learning_rate=3e-4, ent_coef=0.001, seed=args.seed, device='cpu')
+
+
+def _load_policy(path, monitor, args, batch, allow_expand):
+    loaded = PPO.load(path, device='cpu')
+    if loaded.observation_space.shape == monitor.observation_space.shape:
+        return PPO.load(path, env=monitor, device='cpu')
+    if not allow_expand:
+        raise ValueError(f'Observation shape changed from {loaded.observation_space.shape} '
+                         f'to {monitor.observation_space.shape}; start the new stage with --init')
+    policy = _new_policy(args, monitor, batch)
+    source = loaded.policy.state_dict()
+    target = policy.policy.state_dict()
+    for key, old in source.items():
+        if key not in target or old.shape == target[key].shape:
+            continue
+        new_shape = target[key].shape
+        if old.ndim == 2 and len(new_shape) == 2 and old.shape[0] == new_shape[0] and new_shape[1] > old.shape[1]:
+            expanded = torch.zeros(new_shape, dtype=old.dtype)
+            expanded[:, :old.shape[1]] = old
+            source[key] = expanded
+        else:
+            raise ValueError(f'Cannot expand policy parameter {key}: {old.shape} -> {new_shape}')
+    policy.policy.load_state_dict(source, strict=True)
+    log.info('Expanded policy input from %s to %s', loaded.observation_space.shape,
+             monitor.observation_space.shape)
+    return policy
+
+
+class ViewCallback(BaseCallback):
+    def __init__(self, view):
+        super().__init__()
+        self.view = view
+        self.last_cpu = 0.0
+
+    def _on_step(self):
+        if self.view is not None:
+            info = self.locals['infos'][0]
+            sigma = float(torch.exp(self.model.policy.log_std.detach().mean()).item())
+            self.view.feed(info, self.num_timesteps, sigma, self.model.policy)
+            now = time.monotonic()
+            if now - self.last_cpu >= 0.5:
+                self.view.set_cpu(psutil.cpu_percent(interval=None))
+                self.last_cpu = now
+            if not self.view.is_running():
+                return False
+        return True
+
+
+def _episode(policy, env, seed, group):
+    obs, info = env.reset(seed=seed, options={'group': group})
+    peak_torque_ratio = 0.0
+    peak_spin = 0.0
+    while True:
+        if policy is None:
+            action = np.zeros(6, dtype=np.float32)
+        else:
+            action = policy.predict(obs, deterministic=True)[0]
+        obs, _, terminated, truncated, info = env.step(action)
+        peak_torque_ratio = max(peak_torque_ratio, info['peak_torque_ratio'])
+        peak_spin = max(peak_spin, info['peak_spin_rad_s'])
+        if terminated or truncated or info.get('is_success'):
+            break
+    return {
+        'success': int(info['is_success']),
+        'held_ms': info['held_ms'],
+        'completed_steps': info['completed_steps'],
+        'dx_mm': info['dx_mm'],
+        'dy_mm': info['dy_mm'],
+        'outcome': info['outcome'],
+        'tilt_deg': info['tilt_deg'],
+        'torso_z_mm': info['torso_z_mm'],
+        'joint_error_max_deg': info['joint_error_max_deg'],
+        'spin_rad_s': info['spin_rad_s'],
+        'left_load_ratio': info['left_load_ratio'],
+        'target_left_ratio': info['target_left_ratio'],
+        'shift_error': info['shift_error'],
+        'swing_clearance_mm': info['swing_clearance_mm'],
+        'max_clearance_mm': info['max_clearance_mm'],
+        'leg_shortening_mm': info['leg_shortening_mm'],
+        'swing_force_n': info['swing_force_n'],
+        'support_force_n': info['support_force_n'],
+        'swing_unloaded': info['swing_unloaded'],
+        'lift_reached': info['lift_reached'],
+        'recontacted': info['recontacted'],
+        'elapsed_ms': env.elapsed,
+        'peak_torque_ratio': peak_torque_ratio,
+        'peak_spin_rad_s': peak_spin,
+    }
+
+
+def evaluate(policy, cfg, stage, steps, trials, seed, path, include_baseline=True):
+    spec = STAGES[stage]
+    env = V8StandEnv(cfg, stage=stage)
+    rows = []
+    rates = {}
+    for index, group in enumerate(spec.groups):
+        wins = 0
+        for trial in range(trials):
+            trial_seed = seed + index * 10000 + trial
+            baseline = 'gait_only' if env.gait is not None else 'zero'
+            methods = [(baseline, None), ('ppo', policy)] if include_baseline else [('ppo', policy)]
+            for method, target in methods:
+                result = _episode(target, env, trial_seed, group)
+                wins += result['success'] if method == 'ppo' else 0
+                rows.append({'stage': stage, 'steps': steps, 'policy': method, 'group': group,
+                             'trial': trial, **result})
+        rates[group] = wins / trials
+    env.close()
+    write_header = not path.exists()
+    with path.open('a', newline='', encoding='utf-8') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        if write_header:
+            writer.writeheader()
+        writer.writerows(rows)
+    min_rate = min(rates.values())
+    mean_rate = float(np.mean(list(rates.values())))
+    log.info('Stage %s evaluation at %d: rates=%s min=%.1f%% mean=%.1f%%',
+             stage, steps, rates, 100 * min_rate, 100 * mean_rate)
+    return {'stage': stage, 'steps': steps, 'rates': rates, 'min_rate': min_rate,
+            'mean_rate': mean_rate, 'trials': trials}
+
+
+def _save(policy, out, name='ppo.zip'):
+    target = out / name
+    tmp = out / f'tmp_{Path(name).stem}.zip'
+    for attempt in range(12):
+        policy.save(tmp)
+        try:
+            tmp.replace(target)
+            return
+        except PermissionError:
+            try:
+                shutil.copyfile(tmp, target)
+                tmp.unlink(missing_ok=True)
+                return
+            except PermissionError:
+                if attempt == 11:
+                    raise
+                time.sleep(0.1)
+
+
+def _load_course(out):
+    path = out / 'course.json'
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def _course_document(progress, args, policy, target, best, best_by_stage,
+                     phase='training', final_eval=None):
+    return {
+        'stage': progress.stage,
+        'stage_name': STAGES[progress.stage].name,
+        'phase': phase,
+        'threshold': progress.spec.threshold,
+        'groups': list(progress.spec.groups),
+        'streak': progress.streak,
+        'required_streak': REQUIRED_STREAK,
+        'checks': progress.checks,
+        'passed_stages': list(progress.passed_stages),
+        'complete': progress.complete,
+        'awaiting_review': progress.awaiting_review,
+        'next_stage': progress.next_stage,
+        'auto_promote': args.auto_promote,
+        'trained_steps': policy.num_timesteps,
+        'target_steps': target,
+        'best': best,
+        'bests': best_by_stage,
+        'history': progress.history,
+        'final_eval': final_eval,
+        'global_seed': args.seed,
+    }
+
+
+def train(args):
+    torch.set_num_threads(1)
+    for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
+        os.environ[name] = '1'
+    cfg = Settings(torque_mode=args.torque_mode or 'rated', w2_residual_scale=args.w2_residual_scale)
+    progress = Progress()
+    checkpoint = None
+    resume_same_stage = False
+    saved_course = None
+    stage = args.stage or 'S1'
+    if args.resume:
+        if not (args.resume / 'ppo.zip').is_file():
+            raise FileNotFoundError(args.resume / 'ppo.zip')
+        settings_file = args.resume / 'settings.json'
+        if settings_file.is_file():
+            cfg = Settings.from_saved(json.loads(settings_file.read_text(encoding='utf-8')))
+        saved_course = _load_course(args.resume)
+        if saved_course:
+            progress = Progress.from_dict(saved_course)
+        else:
+            progress = Progress(stage=stage)
+        saved_stage = progress.stage
+        if args.stage is not None:
+            if args.stage == saved_stage and not progress.awaiting_review and not progress.complete:
+                resume_same_stage = True
+            else:
+                progress.override_stage(args.stage)
+                resume_same_stage = False
+        else:
+            if progress.awaiting_review and progress.next_stage is not None:
+                old_stage = progress.stage
+                progress.advance_auto()
+                log.info('Previous stage %s passed; resuming next stage %s', old_stage, progress.stage)
+                resume_same_stage = False
+            elif progress.complete:
+                raise ValueError('All configured stages are complete; pass --stage to retrain one')
+            else:
+                progress.awaiting_review = False
+                resume_same_stage = True
+        stage = progress.stage
+        checkpoint = args.resume / 'ppo.zip'
+    elif args.init:
+        if not args.init.is_file():
+            raise FileNotFoundError(args.init)
+        stage = args.stage or 'S1'
+        progress = Progress(stage=stage)
+        checkpoint = args.init
+    else:
+        stage = args.stage or 'S1'
+        progress = Progress(stage=stage)
+    args.out.mkdir(parents=True, exist_ok=False)
+    logging.getLogger().addHandler(logging.FileHandler(args.out / 'training.log', encoding='utf-8'))
+    log.info('Output: %s', args.out.resolve())
+    log.info('Torque mode=%s, joint caps (Nm)=%s', cfg.torque_mode, cfg.torque_limits())
+    if stage == 'W3':
+        log.info('W3 alternating gait + residual scale %.3f', cfg.w3_residual_scale)
+    elif cfg.w2_residual_scale is not None:
+        log.info('W2 bird gait + residual scale %.3f', cfg.w2_residual_scale)
+    log.info('V8_Bird_R2 %s | workers=%d samples=%d target=%d auto_promote=%s',
+             STAGES[stage].name, args.workers, args.samples, args.steps, args.auto_promote)
+    (args.out / 'settings.json').write_text(json.dumps(asdict(cfg), indent=2), encoding='utf-8')
+    (args.out / 'run.json').write_text(json.dumps(vars(args), default=str, indent=2), encoding='utf-8')
+    env = SubprocVecEnv(
+        [partial(make_env, cfg, rank == 0 and args.samples > 0, progress.stage)
+         for rank in range(args.workers)], start_method='spawn')
+    monitor = VecMonitor(env, str(args.out / 'episodes'), info_keywords=MONITOR_FIELDS)
+    batch = args.workers * args.rollout
+    eval_updates = max(1, args.eval_every // batch)
+    if checkpoint is not None:
+        policy = _load_policy(checkpoint, monitor, args, batch, allow_expand=not resume_same_stage)
+    else:
+        policy = _new_policy(args, monitor, batch)
+    exploration_std = (args.exploration_std if args.exploration_std is not None
+                       else STAGES[progress.stage].exploration_std)
+    if not resume_same_stage:
+        with torch.no_grad():
+            policy.policy.log_std.fill_(float(np.log(exploration_std)))
+        policy.num_timesteps = 0
+    first_learn = not resume_same_stage
+    log.info('Initial exploration std=%.3f normalized action units',
+             float(torch.exp(policy.policy.log_std.detach().mean()).item()))
+    policy.set_logger(configure(str(args.out), ['csv']))
+    target = policy.num_timesteps + args.steps
+    best = None
+    best_by_stage = {}
+    if resume_same_stage and saved_course:
+        best = saved_course.get('best')
+        best_by_stage = dict(saved_course.get('bests', {}))
+    final_eval = None
+    view = None
+    try:
+        if args.samples:
+            from .training_view import TrainingView
+            view = TrainingView(cfg, args.samples, policy.policy, target, args.workers, progress.stage)
+            view.set_progress(progress)
+        psutil.cpu_percent(interval=None)
+        callback = ViewCallback(view)
+        evaluation_path = args.out / 'evaluation.csv'
+        gate_path = args.out / 'evaluation_gate.csv'
+        last_phase = 'training'
+        while policy.num_timesteps < target and (view is None or view.is_running()):
+            remaining = target - policy.num_timesteps
+            updates = min(eval_updates, max(1, (remaining + batch - 1) // batch))
+            policy.learn(total_timesteps=updates * batch, reset_num_timesteps=first_learn, callback=callback)
+            first_learn = False
+            steps = policy.num_timesteps
+            result = evaluate(policy, cfg, progress.stage, steps, args.eval_trials,
+                              args.seed + 30000 + progress.checks * 100000, evaluation_path)
+            if view is not None:
+                view.set_eval(result)
+            score, eligible = progress.record(result['rates'])
+            result['score'] = score
+            if best is None or (score, result['mean_rate']) > (best.get('score', -1), best.get('mean_rate', -1)):
+                best = dict(result)
+                _save(policy, args.out, 'best.zip')
+                _save(policy, args.out, f'best_{progress.stage}.zip')
+                best_by_stage[progress.stage] = dict(best)
+            _save(policy, args.out)
+            if view is not None:
+                view.set_progress(progress)
+            (args.out / 'course.json').write_text(
+                json.dumps(_course_document(progress, args, policy, target, best, best_by_stage, 'training'),
+                           indent=2), encoding='utf-8')
+            if eligible:
+                log.info('Stage %s has %d consecutive passes; running gate confirmation with %d trials per group',
+                         progress.stage, progress.streak, args.final_trials)
+                gate = evaluate(policy, cfg, progress.stage, steps, args.final_trials,
+                                args.seed + 90000 + progress.checks * 100000, gate_path)
+                if view is not None:
+                    view.set_eval(gate)
+                passed, gate_score = progress.confirm(gate['rates'])
+                gate['score'] = gate_score
+                gate['passed'] = passed
+                if best is None or (gate_score, gate['mean_rate']) > (best.get('score', -1), best.get('mean_rate', -1)):
+                    best = dict(gate)
+                    _save(policy, args.out, 'best.zip')
+                    _save(policy, args.out, f'best_{progress.stage}.zip')
+                    best_by_stage[progress.stage] = dict(best)
+                _save(policy, args.out)
+                if view is not None:
+                    view.set_progress(progress)
+                if passed:
+                    old_stage = progress.stage
+                    _save(policy, args.out, f'stage_{old_stage}.zip')
+                    stage_record = {
+                        'stage': old_stage,
+                        'name': STAGES[old_stage].name,
+                        'passed_steps': steps,
+                        'gate': gate,
+                        'best': best_by_stage.get(old_stage),
+                        'next_stage': progress.next_stage,
+                    }
+                    (args.out / f'stage_{old_stage}.json').write_text(
+                        json.dumps(stage_record, indent=2), encoding='utf-8')
+                    log.info('Stage %s passed gate: score=%.1f%%, passed_stages=%s, next=%s',
+                             old_stage, 100 * gate_score, progress.passed_stages, progress.next_stage)
+                    if args.auto_promote and progress.next_stage is not None:
+                        next_spec = STAGES[progress.next_stage]
+                        if next_spec.obs_dim != STAGES[old_stage].obs_dim:
+                            log.info('Stage %s has a different observation size (%d -> %d); '
+                                     'stopping at gate for review and restart',
+                                     progress.next_stage, STAGES[old_stage].obs_dim, next_spec.obs_dim)
+                            final_eval = gate
+                            last_phase = 'awaiting_review'
+                            (args.out / 'course.json').write_text(
+                                json.dumps(_course_document(progress, args, policy, target, best,
+                                                            best_by_stage, last_phase, final_eval), indent=2),
+                                encoding='utf-8')
+                            break
+                        if progress.advance_auto():
+                            env.set_attr('stage', progress.stage)
+                            if view is not None:
+                                view.set_stage(progress.stage)
+                                view.reset_eval()
+                                view.set_progress(progress)
+                            best = None
+                            final_eval = None
+                            log.info('Auto-promoted to %s at %d steps', STAGES[progress.stage].name,
+                                     policy.num_timesteps)
+                            (args.out / 'course.json').write_text(
+                                json.dumps(_course_document(progress, args, policy, target, best,
+                                                            best_by_stage, 'promoted'), indent=2),
+                                encoding='utf-8')
+                            continue
+                    final_eval = gate
+                    last_phase = 'awaiting_review' if not progress.complete else 'complete'
+                    log.info('Stage %s passed; stopping at gate for review. next_stage=%s',
+                             old_stage, progress.next_stage)
+                    (args.out / 'course.json').write_text(
+                        json.dumps(_course_document(progress, args, policy, target, best,
+                                                    best_by_stage, last_phase, final_eval), indent=2),
+                        encoding='utf-8')
+                    break
+                else:
+                    log.info('Stage %s gate confirmation failed (score=%.1f%%); streak reset', progress.stage,
+                             100 * gate_score)
+            if view is not None and not view.is_running():
+                break
+        if final_eval is None:
+            final_eval = evaluate(policy, cfg, progress.stage, policy.num_timesteps, args.final_trials,
+                                  args.seed + 90000 + progress.checks * 100000,
+                                  args.out / 'evaluation_final.csv')
+            if view is not None:
+                view.set_eval(final_eval)
+        if view is not None:
+            view.set_progress(progress)
+        (args.out / 'course.json').write_text(
+            json.dumps(_course_document(progress, args, policy, target, best, best_by_stage,
+                                        'complete' if progress.complete else last_phase, final_eval),
+                       indent=2), encoding='utf-8')
+        log.info('Finished: stage=%s steps=%d passed=%s awaiting_review=%s complete=%s next=%s',
+                 progress.stage, policy.num_timesteps, progress.passed_stages,
+                 progress.awaiting_review, progress.complete, progress.next_stage)
+    except KeyboardInterrupt:
+        log.info('Training interrupted; saving current policy and course state')
+        _save(policy, args.out)
+        (args.out / 'course.json').write_text(
+            json.dumps(_course_document(progress, args, policy, target, best, best_by_stage,
+                                        'interrupted', final_eval), indent=2), encoding='utf-8')
+    finally:
+        if view is not None:
+            view.close()
+        monitor.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='V8_Bird_R2 staged PPO training')
+    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--w2-residual-scale', type=float, help='W2 bird gait plus scaled policy output')
+    parser.add_argument('--torque-mode', choices=('rated', 'bm50-peak'),
+                        help='new run torque limits; MG310 roll stays rated')
+    parser.add_argument('--steps', type=int, default=65536)
+    parser.add_argument('--rollout', type=int, default=256)
+    parser.add_argument('--exploration-std', type=float, default=None,
+                        help='override stage exploration std; defaults to stage setting')
+    parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--samples', type=int, choices=range(4), default=3,
+                        help='0 disables viewer, 1 explore, 2 with current, 3 with best')
+    parser.add_argument('--stage', choices=STAGE_ORDER,
+                        help='stage to train; defaults to saved stage when resuming')
+    parser.add_argument('--resume', type=Path, help='continue a run directory with its course state')
+    parser.add_argument('--init', type=Path, help='initialize weights from a previous policy zip')
+    parser.add_argument('--auto-promote', action='store_true',
+                        help='after a confirmed gate pass, continue into the next stage')
+    parser.add_argument('--eval-every', type=int, default=8192)
+    parser.add_argument('--eval-trials', type=int, default=12)
+    parser.add_argument('--final-trials', type=int, default=20)
+    parser.add_argument('--out', type=Path,
+                        default=Path('runs') / datetime.now().strftime('v8_%Y%m%d_%H%M%S'))
+    args = parser.parse_args()
+    if args.resume and args.init:
+        parser.error('--resume and --init are mutually exclusive')
+    if args.resume and args.torque_mode:
+        parser.error('--resume keeps saved torque limits; use --init to change mode')
+    if args.w2_residual_scale is not None and (args.resume or args.stage != 'W2'
+                                              or not 0 < args.w2_residual_scale <= 1):
+        parser.error('Use --w2-residual-scale in (0,1] for a new --stage W2 run')
+    if args.workers < 1 or args.workers > 16:
+        parser.error('Workers must be between 1 and 16')
+    if min(args.steps, args.rollout, args.eval_every, args.eval_trials, args.final_trials) <= 0:
+        parser.error('Steps and evaluation counts must be positive')
+    if args.exploration_std is not None and not 0.01 <= args.exploration_std <= 1.0:
+        parser.error('exploration-std must be in [0.01, 1.0]')
+    train(args)
+
+
+if __name__ == '__main__':
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    main()

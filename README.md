@@ -1,5 +1,7 @@
 # BM50 R4：被推倒后从侧面恢复站立
 
+接手六轴鸟腿项目请读 [V8_Bird_R2 算法交接：移动与倒地自起](docs/V8_Bird_R2算法交接.md)。本页是 BM50 R4 两轴自起项目。
+
 在本目录打开 PowerShell。当前机器已配好 `.venv`，使用 Python 3.11、MuJoCo 4.1.0 和 Stable-Baselines3。重新建环境时运行 `py -3.11 -m venv .venv`，再运行 `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`。
 
 ## C5 任意方向推倒和仿真扰动

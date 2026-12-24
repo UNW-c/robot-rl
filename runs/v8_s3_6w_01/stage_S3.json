@@ -1,0 +1,35 @@
+{
+  "stage": "S3",
+  "name": "S3 \u6297\u63a8\u6062\u590d",
+  "passed_steps": 18432,
+  "gate": {
+    "stage": "S3",
+    "steps": 18432,
+    "rates": {
+      "push_x+": 1.0,
+      "push_x-": 1.0,
+      "push_y+": 1.0,
+      "push_y-": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "score": 1.0,
+    "passed": true
+  },
+  "best": {
+    "stage": "S3",
+    "steps": 6144,
+    "rates": {
+      "push_x+": 1.0,
+      "push_x-": 1.0,
+      "push_y+": 1.0,
+      "push_y-": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 12,
+    "score": 1.0
+  },
+  "next_stage": null
+}

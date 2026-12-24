@@ -1,0 +1,130 @@
+{
+  "stage": "S1_standing",
+  "requires_review": true,
+  "complete": false,
+  "trained_steps": 65536,
+  "target_steps": 65536,
+  "best": {
+    "steps": 8192,
+    "rates": {
+      "nominal": 1.0,
+      "pitch": 1.0,
+      "roll": 1.0,
+      "joint": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 12
+  },
+  "final_eval": {
+    "steps": 65536,
+    "rates": {
+      "nominal": 1.0,
+      "pitch": 1.0,
+      "roll": 1.0,
+      "joint": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20
+  },
+  "history": [
+    {
+      "steps": 8192,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 16384,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 24576,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 32768,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 40960,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 49152,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 57344,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    },
+    {
+      "steps": 65536,
+      "rates": {
+        "nominal": 1.0,
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12
+    }
+  ],
+  "global_seed": 42
+}

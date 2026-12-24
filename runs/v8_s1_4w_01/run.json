@@ -1,0 +1,12 @@
+{
+  "workers": 4,
+  "steps": 65536,
+  "rollout": 256,
+  "exploration_std": 0.2,
+  "seed": 42,
+  "samples": 3,
+  "eval_every": 8192,
+  "eval_trials": 12,
+  "final_trials": 20,
+  "out": "runs\\v8_s1_4w_01"
+}

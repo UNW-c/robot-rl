@@ -1,0 +1,177 @@
+{
+  "stage": "S2",
+  "stage_name": "S2 \u59ff\u6001\u6062\u590d",
+  "phase": "awaiting_review",
+  "threshold": 0.95,
+  "groups": [
+    "pitch",
+    "roll",
+    "joint",
+    "combined"
+  ],
+  "streak": 3,
+  "required_streak": 3,
+  "checks": 7,
+  "passed_stages": [
+    "S2"
+  ],
+  "complete": false,
+  "awaiting_review": true,
+  "next_stage": "S3",
+  "auto_promote": false,
+  "trained_steps": 28672,
+  "target_steps": 49152,
+  "best": {
+    "stage": "S2",
+    "steps": 4096,
+    "rates": {
+      "pitch": 1.0,
+      "roll": 1.0,
+      "joint": 1.0,
+      "combined": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 12,
+    "score": 1.0
+  },
+  "bests": {
+    "S2": {
+      "stage": "S2",
+      "steps": 4096,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 12,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 1,
+      "checks": 1,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 2,
+      "checks": 2,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 0.9166666666666666,
+      "threshold": 0.95,
+      "passed": false,
+      "streak": 0,
+      "checks": 3,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 0.9166666666666666,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 1,
+      "checks": 4,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 2,
+      "checks": 5,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 3,
+      "checks": 6,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    },
+    {
+      "stage": "S2",
+      "kind": "gate",
+      "score": 1.0,
+      "threshold": 0.95,
+      "passed": true,
+      "streak": 3,
+      "checks": 7,
+      "rates": {
+        "pitch": 1.0,
+        "roll": 1.0,
+        "joint": 1.0,
+        "combined": 1.0
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "S2",
+    "steps": 28672,
+    "rates": {
+      "pitch": 1.0,
+      "roll": 1.0,
+      "joint": 1.0,
+      "combined": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "score": 1.0,
+    "passed": true
+  },
+  "global_seed": 42
+}
