@@ -1,0 +1,31 @@
+{
+  "stage": "W3.1",
+  "name": "W3.1 \u4e24\u6b65\u4ea4\u66ff\u4e0e\u843d\u5730\u56de\u7a33",
+  "passed_steps": 4608,
+  "gate": {
+    "stage": "W3.1",
+    "steps": 4608,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "score": 1.0,
+    "passed": true
+  },
+  "best": {
+    "stage": "W3.1",
+    "steps": 1536,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 4,
+    "score": 1.0
+  },
+  "next_stage": "W3"
+}

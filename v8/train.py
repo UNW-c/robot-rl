@@ -10,6 +10,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
+import gymnasium as gym
 import numpy as np
 import psutil
 import torch
@@ -18,7 +19,7 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
-from .curriculum import REQUIRED_STREAK, STAGE_ORDER, STAGES, Progress
+from .curriculum import REQUIRED_STREAK, STAGES, Progress
 from .environment import Settings, V8StandEnv
 
 
@@ -26,7 +27,7 @@ log = logging.getLogger(__name__)
 MONITOR_FIELDS = (
     'stage', 'group', 'phase', 'is_success', 'outcome', 'tilt_deg', 'torso_z_mm',
     'joint_error_max_deg', 'spin_rad_s', 'held_ms', 'left_load_ratio',
-    'completed_steps', 'dx_mm', 'dy_mm',
+    'completed_steps', 'dx_mm', 'dy_mm', 'rew_recovery',
     'target_left_ratio', 'shift_error', 'swing_side', 'clock_phase', 'swing_clearance_mm',
     'max_clearance_mm', 'leg_shortening_mm', 'swing_force_n', 'support_force_n',
     'swing_unloaded', 'lift_reached', 'recontacted', 'reward_total',
@@ -37,11 +38,47 @@ MONITOR_FIELDS = (
 )
 
 
+class LandingStart(gym.Wrapper):
+    """Skip scripted actions in PPO rollouts, keeping them for synchronized playback."""
+
+    def reset(self, **kwargs):
+        _, reset_info = self.env.reset(**kwargs)
+        self.intro = []
+        while True:
+            obs, _, done, timeout, info = self.env.step(np.zeros(6))
+            if 'frame' in info:
+                self.intro.append(info)
+            if done or timeout:
+                raise RuntimeError(f'W3.0 failed before policy handoff: {info["outcome"]}')
+            if info['recontacted']:
+                return obs, {**reset_info, 'landing_ms': self.env.unwrapped.elapsed}
+
+    def step(self, action):
+        obs, reward, done, timeout, info = self.env.step(action)
+        if self.intro:
+            info['guided_frames'], self.intro = self.intro, []
+        # The next scripted swing is part of the last recovery action's transition.
+        # Keep its frames in chronological order and propagate any failure.
+        if info['phase'] == 'Transfer' and not (done or timeout):
+            frames = [info] if 'frame' in info else []
+            while True:
+                obs, extra, done, timeout, info = self.env.step(np.zeros(6))
+                reward += extra
+                if done or timeout or info['recontacted']:
+                    break
+                if frames:
+                    frames.append(info)
+            if frames:
+                info['guided_frames'] = frames
+        return obs, reward, done, timeout, info
+
+
 def make_env(cfg, capture, stage):
     os.environ['OMP_NUM_THREADS'] = '1'
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
     os.environ['MKL_NUM_THREADS'] = '1'
-    return V8StandEnv(cfg, capture=capture, stage=stage)
+    env = V8StandEnv(cfg, capture=capture, stage=stage)
+    return LandingStart(env) if env.landing_only else env
 
 
 def _new_policy(args, monitor, batch):
@@ -86,6 +123,8 @@ class ViewCallback(BaseCallback):
         if self.view is not None:
             info = self.locals['infos'][0]
             sigma = float(torch.exp(self.model.policy.log_std.detach().mean()).item())
+            for frame in info.pop('guided_frames', ()):
+                self.view.feed(frame, self.num_timesteps, sigma, self.model.policy)
             self.view.feed(info, self.num_timesteps, sigma, self.model.policy)
             now = time.monotonic()
             if now - self.last_cpu >= 0.5:
@@ -100,18 +139,28 @@ def _episode(policy, env, seed, group):
     obs, info = env.reset(seed=seed, options={'group': group})
     peak_torque_ratio = 0.0
     peak_spin = 0.0
+    landings = []
+    handoffs = []
     while True:
         if policy is None:
             action = np.zeros(6, dtype=np.float32)
         else:
             action = policy.predict(obs, deterministic=True)[0]
         obs, _, terminated, truncated, info = env.step(action)
+        if info['guided'] and info['recontacted']:
+            landings.append(info['tilt_deg'])
+        if info['phase'] in ('Transfer', 'Pass') and env.landing_only:
+            handoffs.append(info['tilt_deg'])
         peak_torque_ratio = max(peak_torque_ratio, info['peak_torque_ratio'])
         peak_spin = max(peak_spin, info['peak_spin_rad_s'])
         if terminated or truncated or info.get('is_success'):
             break
     return {
         'success': int(info['is_success']),
+        **({'landing_tilt_mean': float(np.mean(landings)) if landings else None,
+            'handoff_tilt_mean': float(np.mean(handoffs)) if handoffs else None,
+            'first_handoff_tilt': handoffs[0] if handoffs else None}
+           if env.landing_only and env.cfg.active_recovery else {}),
         'held_ms': info['held_ms'],
         'completed_steps': info['completed_steps'],
         'dx_mm': info['dx_mm'],
@@ -226,7 +275,8 @@ def train(args):
     torch.set_num_threads(1)
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         os.environ[name] = '1'
-    cfg = Settings(torque_mode=args.torque_mode or 'rated', w2_residual_scale=args.w2_residual_scale)
+    cfg = Settings(torque_mode=args.torque_mode or 'rated', w2_residual_scale=args.w2_residual_scale,
+                   active_recovery=args.active_recovery)
     progress = Progress()
     checkpoint = None
     resume_same_stage = False
@@ -276,8 +326,10 @@ def train(args):
     logging.getLogger().addHandler(logging.FileHandler(args.out / 'training.log', encoding='utf-8'))
     log.info('Output: %s', args.out.resolve())
     log.info('Torque mode=%s, joint caps (Nm)=%s', cfg.torque_mode, cfg.torque_limits())
-    if stage == 'W3':
-        log.info('W3 alternating gait + residual scale %.3f', cfg.w3_residual_scale)
+    if stage == 'W3.0' or (stage == 'W3.1' and cfg.w31_landing_only):
+        log.info('%s guided swing, post-landing residual scale %.3f', stage, cfg.w3_residual_scale)
+    elif stage in ('W3.1', 'W3'):
+        log.info('%s alternating gait + residual scale %.3f', stage, cfg.w3_residual_scale)
     elif cfg.w2_residual_scale is not None:
         log.info('W2 bird gait + residual scale %.3f', cfg.w2_residual_scale)
     log.info('V8_Bird_R2 %s | workers=%d samples=%d target=%d auto_promote=%s',
@@ -380,8 +432,8 @@ def train(args):
                              old_stage, 100 * gate_score, progress.passed_stages, progress.next_stage)
                     if args.auto_promote and progress.next_stage is not None:
                         next_spec = STAGES[progress.next_stage]
-                        if next_spec.obs_dim != STAGES[old_stage].obs_dim:
-                            log.info('Stage %s has a different observation size (%d -> %d); '
+                        if old_stage in ('W3.0', 'W3.1') or next_spec.obs_dim != STAGES[old_stage].obs_dim:
+                            log.info('Stage %s requires an environment restart (obs %d -> %d); '
                                      'stopping at gate for review and restart',
                                      progress.next_stage, STAGES[old_stage].obs_dim, next_spec.obs_dim)
                             final_eval = gate
@@ -450,6 +502,8 @@ def train(args):
 def main():
     parser = argparse.ArgumentParser(description='V8_Bird_R2 staged PPO training')
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--active-recovery', action='store_true',
+                        help='reward tilt return, braking and handoff quality in a new W3.1 run')
     parser.add_argument('--w2-residual-scale', type=float, help='W2 bird gait plus scaled policy output')
     parser.add_argument('--torque-mode', choices=('rated', 'bm50-peak'),
                         help='new run torque limits; MG310 roll stays rated')
@@ -460,7 +514,7 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--samples', type=int, choices=range(4), default=3,
                         help='0 disables viewer, 1 explore, 2 with current, 3 with best')
-    parser.add_argument('--stage', choices=STAGE_ORDER,
+    parser.add_argument('--stage', choices=tuple(STAGES),
                         help='stage to train; defaults to saved stage when resuming')
     parser.add_argument('--resume', type=Path, help='continue a run directory with its course state')
     parser.add_argument('--init', type=Path, help='initialize weights from a previous policy zip')
@@ -472,6 +526,8 @@ def main():
     parser.add_argument('--out', type=Path,
                         default=Path('runs') / datetime.now().strftime('v8_%Y%m%d_%H%M%S'))
     args = parser.parse_args()
+    if args.active_recovery and (args.resume or args.stage != 'W3.1'):
+        parser.error('Use --active-recovery with a new --stage W3.1 run')
     if args.resume and args.init:
         parser.error('--resume and --init are mutually exclusive')
     if args.resume and args.torque_mode:

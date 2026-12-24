@@ -20,7 +20,8 @@ class StageSpec:
     exploration_std: float = 0.2
 
 
-STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3')
+STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3')
+BALANCE_ORDER = ('B1', 'B2')
 REQUIRED_STREAK = 3
 PUSH_DIRECTIONS = {
     'push_x+': (1.0, 0.0),
@@ -33,6 +34,14 @@ W2_GROUPS = ('swing_left', 'swing_right')
 RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
                 *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
 STAGES = {
+    'B1': StageSpec(
+        stage='B1', name='B1 双支撑主动寻稳', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0, reset_pitch_deg=0, reset_joint_deg=0, hold_ms=300,
+    ),
+    'B2': StageSpec(
+        stage='B2', name='B2 正常落地动态寻稳', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0, reset_pitch_deg=0, reset_joint_deg=0, hold_ms=150,
+    ),
     'S1': StageSpec(
         stage='S1',
         name='S1 微屈站立保持',
@@ -88,6 +97,16 @@ STAGES = {
         obs_dim=26,
         exploration_std=0.5,
     ),
+    'W3.0': StageSpec(
+        stage='W3.0', name='W3.0 单步落地动态平衡恢复', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=50, obs_dim=28, exploration_std=0.2,
+    ),
+    'W3.1': StageSpec(
+        stage='W3.1', name='W3.1 两步交替与落地回稳', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=50, obs_dim=28, exploration_std=0.2,
+    ),
     'W3': StageSpec(
         stage='W3', name='W3 连续交替迈步', threshold=0.90, groups=W2_GROUPS,
         reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
@@ -112,10 +131,11 @@ class Progress:
 
     @property
     def next_stage(self):
-        index = STAGE_ORDER.index(self.stage)
-        if index + 1 >= len(STAGE_ORDER):
+        order = BALANCE_ORDER if self.stage in BALANCE_ORDER else STAGE_ORDER
+        index = order.index(self.stage)
+        if index + 1 >= len(order):
             return None
-        return STAGE_ORDER[index + 1]
+        return order[index + 1]
 
     def _score(self, rates):
         spec = self.spec

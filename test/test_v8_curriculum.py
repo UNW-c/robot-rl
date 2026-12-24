@@ -3,13 +3,15 @@ from unittest.mock import patch
 
 import numpy as np
 
-from v8.curriculum import REQUIRED_STREAK, STAGE_ORDER, STAGES, Progress
+from v8.curriculum import BALANCE_ORDER, REQUIRED_STREAK, STAGE_ORDER, STAGES, Progress
 from v8.environment import Settings, V8StandEnv, W2_PEAK_CLEARANCE_M
 
 
 class V8CurriculumTest(unittest.TestCase):
     def test_stage_specs_cover_order(self):
-        self.assertEqual(tuple(STAGES), STAGE_ORDER)
+        self.assertEqual(BALANCE_ORDER, ('B1', 'B2'))
+        self.assertTrue(set(BALANCE_ORDER).isdisjoint(STAGE_ORDER))
+        self.assertCountEqual(STAGES, BALANCE_ORDER + STAGE_ORDER)
         self.assertEqual(STAGES['S1'].groups, ('nominal', 'pitch', 'roll', 'joint'))
         self.assertEqual(STAGES['S2'].groups, ('pitch', 'roll', 'joint', 'combined'))
         self.assertEqual(len(STAGES['S3'].groups), 4)
@@ -91,6 +93,16 @@ class V8CurriculumTest(unittest.TestCase):
         self.assertEqual(progress.next_stage, 'W2')
         progress.override_stage('W2')
         w2 = {group: 1.0 for group in STAGES['W2'].groups}
+        for _ in range(REQUIRED_STREAK):
+            progress.record(w2)
+        self.assertTrue(progress.confirm(w2)[0])
+        self.assertEqual(progress.next_stage, 'W3.0')
+        self.assertTrue(progress.advance_auto())
+        for _ in range(REQUIRED_STREAK):
+            progress.record(w2)
+        self.assertTrue(progress.confirm(w2)[0])
+        self.assertEqual(progress.next_stage, 'W3.1')
+        self.assertTrue(progress.advance_auto())
         for _ in range(REQUIRED_STREAK):
             progress.record(w2)
         self.assertTrue(progress.confirm(w2)[0])

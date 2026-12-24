@@ -12,7 +12,7 @@ import mujoco.viewer
 import numpy as np
 
 from .curriculum import REQUIRED_STREAK, STAGES
-from .environment import MODEL_DIR, MODEL_XML, V8StandEnv, W3_STEPS
+from .environment import MODEL_DIR, MODEL_XML, V8StandEnv, WALKING_STAGES
 from .supervisor_panel import supervisor_panel_main
 
 
@@ -26,10 +26,11 @@ GROUP_ZH = {'train': '训练扰动', 'nominal': '无扰动', 'pitch': '俯仰扰
             'lean_right': '右倾工况', 'center': '居中工况', 'swing_left': '抬左脚',
             'swing_right': '抬右脚'}
 PHASE_ZH = {'Balance': '调整中', 'Hold': '保持中', 'Pass': '通过', 'Fall': '倒地',
-            'Shift': '移重中', 'Unload': '卸载中', 'Lift': '抬脚中', 'Settle': '回稳中'}
+            'Shift': '移重中', 'Unload': '卸载中', 'Lift': '抬脚中', 'Settle': '回稳中',
+            'Recover': '落地回稳', 'Transfer': '换脚准备'}
 OUTCOME_ZH = {'PASS': '通过', 'Fall': '倒地', 'Hold short': '保持不足', 'Timeout': '超时',
               'Load error': '载荷偏差', 'No unload': '未卸载', 'Lift short': '抬脚不足',
-              'No recontact': '未落地', 'Unstable': '未回稳', '': '进行中'}
+              'No recontact': '未落地', 'Unstable': '未回稳', 'Missed step': '漏步'}
 
 
 def scene(count):
@@ -58,12 +59,14 @@ def _label(name, info, sigma, total, frame):
     actual_deg = np.degrees(qpos[7:13])
     outcome = info.get('outcome') or ''
     phase = OUTCOME_ZH.get(outcome, PHASE_ZH.get(info.get('phase'), outcome or '进行中'))
+    if info.get('landing_only') and not outcome and info['phase'] != 'Transfer':
+        phase = ('引导迈步' if info['guided'] else f'主动回稳 {info["held_ms"]} ms')
     group = GROUP_ZH.get(info.get('group'), info.get('group', ''))
     if info.get('stage') == 'W1':
         force_line = (f'左载 目标 {100 * info["target_left_ratio"]:.0f}%  '
                       f'实际 {100 * info["left_load_ratio"]:.1f}%  '
                       f'足力 {info["lfz_n"]:.1f}/{info["rfz_n"]:.1f} N')
-    elif info.get('stage') in ('W2', 'W3'):
+    elif info.get('stage') in WALKING_STAGES:
         side = '左' if info.get('swing_side', 1) > 0 else '右'
         force_line = (f'摆动{side} 净空 {info.get("swing_clearance_mm", 0.0):.1f}mm  '
                       f'力 {info.get("swing_force_n", 0.0):.1f}N  '
@@ -79,8 +82,8 @@ def _label(name, info, sigma, total, frame):
         f'右 滚 {_angle(target_deg[3])}/{_angle(actual_deg[3])}  俯 {_angle(target_deg[4])}/{_angle(actual_deg[4])}  '
         f'膝 {_angle(target_deg[5])}/{_angle(actual_deg[5])}',
         force_line,
-        (f'完成 {info["completed_steps"]}/{W3_STEPS} 步  前移 {info["dx_mm"]:.0f} mm  奖励 {total:+.2f}'
-         if info.get('stage') == 'W3' else f'连续保持 {info["held_ms"] / 1000:.1f} s   累计奖励 {total:+.2f}'),
+        (f'完成 {info["completed_steps"]}/{info["step_goal"]} 步  前移 {info["dx_mm"]:.0f} mm  奖励 {total:+.2f}'
+         if info.get('step_goal') else f'连续保持 {info["held_ms"] / 1000:.1f} s   累计奖励 {total:+.2f}'),
         f'本步奖励 {reward:+.4f}   探索噪声 σ={sigma:.2f}',
     ]
     return '\n'.join(lines)
