@@ -20,8 +20,9 @@ class StageSpec:
     exploration_std: float = 0.2
 
 
-STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3')
+STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3', 'W4')
 BALANCE_ORDER = ('B1', 'B2')
+FUSION_ORDER = ('B3.1', 'B3.2')
 REQUIRED_STREAK = 3
 PUSH_DIRECTIONS = {
     'push_x+': (1.0, 0.0),
@@ -34,6 +35,20 @@ W2_GROUPS = ('swing_left', 'swing_right')
 RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
                 *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
 STAGES = {
+    'W4': StageSpec(
+        stage='W4', name='W4 六轴连续动态行走', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=28, exploration_std=0.035,
+    ),
+    'B3.2': StageSpec(
+        stage='B3.2', name='B3.2 十二步连续前进', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0, reset_pitch_deg=0, reset_joint_deg=0, hold_ms=50, obs_dim=28,
+        exploration_std=0.12,
+    ),
+    'B3.1': StageSpec(
+        stage='B3.1', name='B3.1 四步动态接管', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0, reset_pitch_deg=0, reset_joint_deg=0, hold_ms=50, obs_dim=28,
+    ),
     'B1': StageSpec(
         stage='B1', name='B1 双支撑主动寻稳', threshold=0.90, groups=W2_GROUPS,
         reset_roll_deg=0, reset_pitch_deg=0, reset_joint_deg=0, hold_ms=300,
@@ -131,7 +146,7 @@ class Progress:
 
     @property
     def next_stage(self):
-        order = BALANCE_ORDER if self.stage in BALANCE_ORDER else STAGE_ORDER
+        order = next(seq for seq in (BALANCE_ORDER, FUSION_ORDER, STAGE_ORDER) if self.stage in seq)
         index = order.index(self.stage)
         if index + 1 >= len(order):
             return None

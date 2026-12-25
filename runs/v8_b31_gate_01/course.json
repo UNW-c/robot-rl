@@ -1,0 +1,129 @@
+{
+  "stage": "B3.1",
+  "stage_name": "B3.1 \u56db\u6b65\u52a8\u6001\u63a5\u7ba1",
+  "phase": "complete",
+  "threshold": 0.9,
+  "groups": [
+    "swing_left",
+    "swing_right"
+  ],
+  "streak": 3,
+  "required_streak": 3,
+  "checks": 5,
+  "passed_stages": [
+    "B3.1"
+  ],
+  "complete": true,
+  "awaiting_review": true,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 6144,
+  "target_steps": 6144,
+  "best": {
+    "stage": "B3.1",
+    "steps": 3072,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 4,
+    "score": 1.0
+  },
+  "bests": {
+    "B3.1": {
+      "stage": "B3.1",
+      "steps": 3072,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 4,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "B3.1",
+      "kind": "eval",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "swing_left": 0.75,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "B3.1",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 1,
+      "checks": 2,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "B3.1",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 2,
+      "checks": 3,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "B3.1",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 3,
+      "checks": 4,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "B3.1",
+      "kind": "gate",
+      "score": 0.95,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 3,
+      "checks": 5,
+      "rates": {
+        "swing_left": 0.95,
+        "swing_right": 0.95
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "B3.1",
+    "steps": 6144,
+    "rates": {
+      "swing_left": 0.95,
+      "swing_right": 0.95
+    },
+    "min_rate": 0.95,
+    "mean_rate": 0.95,
+    "trials": 20,
+    "score": 0.95,
+    "passed": true
+  },
+  "global_seed": 53
+}

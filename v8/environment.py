@@ -27,7 +27,7 @@ W2_SETTLE_MS = 200
 W2_RESET_ATTEMPTS = 10
 W3_STEPS = 12
 RECOVERY_STAGES = ('W3.0', 'W3.1')
-ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3')
+ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3', 'W4')
 WALKING_STAGES = ('W2', *ALTERNATING_STAGES)
 
 JOINTS = tuple(MOTOR_DATA['joints'])
@@ -114,6 +114,9 @@ class Settings:
     torque_mode: str = 'rated'
     w2_residual_scale: float | None = None
     w3_residual_scale: float = 0.05
+    w4_residual_scale: float = 0.30
+    w4_cycle_min_mm: float = 5.0
+    w4_total_min_mm: float = 60.0
     recovery_timeout_ms: int = 400
     w31_landing_only: bool = True
     active_recovery: bool = False
@@ -121,6 +124,10 @@ class Settings:
     b1_target_deg: float = 1.5
     b2_target_deg: float = 3.0
     b2_start_spin_max: float = 1.2
+    fusion_walk: str = ''
+    fusion_balance: str = ''
+    b32_recovery_focus: bool = False
+    b32_residual_scale: float = 0.0
 
     def torque_limits(self):
         limits = TORQUE_LIMIT.copy()
@@ -468,10 +475,13 @@ class V8StandEnv(gym.Env):
         return tilt > self.cfg.b1_target_deg and spin <= self.cfg.max_spin
 
     def _outward_rate(self):
+        return max(0.0, self._tilt_rate())
+
+    def _tilt_rate(self):
         # Differentiate the angle to UP_REF in the body frame; ignore yaw and inward motion.
         axis = np.cross(self._up_vector(), UP_REF)
         length = np.linalg.norm(axis)
-        return max(0.0, float(self.gyro @ axis / length)) if length > 1e-8 else 0.0
+        return float(self.gyro @ axis / length) if length > 1e-8 else 0.0
 
     def _reset_balance(self, seed):
         # Only the initializer walks. Transfer the live state and servo target.
@@ -584,6 +594,9 @@ class V8StandEnv(gym.Env):
         self.best_recovery = None
         self.completed_steps = 0
         self.start_xy = self.data.qpos[:2].copy()
+        self.cycle_x = self.start_xy[0]
+        self.forward_cycles = 0
+        self.cycle_start_steps = 0
 
     def _next_foot(self, *, change_side=True):
         self.landing_recovery = None
@@ -635,7 +648,7 @@ class V8StandEnv(gym.Env):
     def step(self, action):
         return self._step(action)
 
-    def _step(self, action, *, balance_override=False):
+    def _step(self, action, *, balance_override=False, recovery_delta=None):
         command = np.asarray(action, dtype=np.float64)
         if command.shape != (6,) or not np.isfinite(command).all():
             raise ValueError('Expected six finite normalized target angles')
@@ -651,8 +664,13 @@ class V8StandEnv(gym.Env):
             else:
                 base = self.gait.action(self.elapsed, self.first_side, W3_STEPS if alternating else 1)
             scale = self.cfg.w3_residual_scale if alternating else self.cfg.w2_residual_scale
+            if self.stage == 'W4':
+                scale = self.cfg.w4_residual_scale
             # Keep the live velocity and servo history across each handoff.
             command = base if guided else np.clip(base + scale * command, -1.0, 1.0)
+        if recovery_delta is not None:
+            # Apply once after the frozen branch's own scaling, before physical limits.
+            command = np.clip(command + recovery_delta, -1.0, 1.0)
         target = np.clip(Q_REF + command * self.action_range, self.model.jnt_range[1:, 0],
                          self.model.jnt_range[1:, 1])
         start = self.data.qpos.copy() if self.capture else None
@@ -822,6 +840,21 @@ class V8StandEnv(gym.Env):
                 self.completed_steps += 1
                 recovery_reward += self.cfg.recovery_bonus
             success = recovered and self.completed_steps == self.step_goal
+        elif self.stage == 'W4':
+            # Compare like phases only. Displacement never affects the gait clock or observation.
+            local = self.elapsed - self.gait.start_ms
+            if local == 0:
+                self.cycle_x = self.data.qpos[0]
+            elif local > 0 and local % (2 * self.gait.step_ms) == 0:
+                advance_mm = 1000.0 * (self.data.qpos[0] - self.cycle_x)
+                if self.completed_steps - self.cycle_start_steps == 2 and not fallen:
+                    self.forward_cycles += int(advance_mm >= self.cfg.w4_cycle_min_mm)
+                    recovery_reward = self.cfg.recovery_bonus * float(np.clip(advance_mm / 20.0, 0, 1))
+                self.cycle_start_steps = self.completed_steps
+                self.cycle_x = self.data.qpos[0]
+            success = (not fallen and self.elapsed >= self.cfg.episode_ms
+                       and self.completed_steps >= self.step_goal and self.forward_cycles >= self.step_goal // 2
+                       and 1000.0 * (self.data.qpos[0] - self.start_xy[0]) >= self.cfg.w4_total_min_mm)
         elif alternating:
             success = not fallen and self.elapsed >= self.cfg.episode_ms and self.completed_steps == W3_STEPS
         else:
@@ -903,7 +936,9 @@ class V8StandEnv(gym.Env):
         elif recovery_timeout:
             outcome = 'Unstable' if recovering else 'Missed step'
         elif self.elapsed >= self.cfg.episode_ms:
-            if alternating:
+            if self.stage == 'W4' and self.completed_steps >= self.step_goal:
+                outcome = 'Progress short'
+            elif alternating:
                 outcome = 'Missed step'
             elif self.stage == 'W2':
                 if not self.swing_unloaded:
@@ -944,6 +979,7 @@ class V8StandEnv(gym.Env):
             'swing_side': self.swing_side if walking else 0,
             'clock_phase': self.clock_phase if walking else 0.0,
             'completed_steps': self.completed_steps,
+            'forward_cycles': self.forward_cycles,
             'step_goal': self.step_goal if alternating else 0,
             'rew_recovery': recovery_reward,
             'return_gain': return_gain,
@@ -986,7 +1022,7 @@ class V8StandEnv(gym.Env):
             truncated = (self.elapsed >= self.cfg.episode_ms) and not terminated
         if recovered and not success:
             self._next_foot()
-        elif (self.stage == 'W3' and self.gait.start_ms < self.elapsed < self.cfg.episode_ms
+        elif (self.stage in ('W3', 'W4') and self.gait.start_ms < self.elapsed < self.cfg.episode_ms
                 and (self.elapsed - self.gait.start_ms) % self.gait.step_ms == 0):
             self._next_foot()
         return self._observe(), float(reward), terminated, truncated, info

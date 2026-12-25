@@ -11,7 +11,7 @@ class V8CurriculumTest(unittest.TestCase):
     def test_stage_specs_cover_order(self):
         self.assertEqual(BALANCE_ORDER, ('B1', 'B2'))
         self.assertTrue(set(BALANCE_ORDER).isdisjoint(STAGE_ORDER))
-        self.assertCountEqual(STAGES, BALANCE_ORDER + STAGE_ORDER)
+        self.assertCountEqual(STAGES, BALANCE_ORDER + STAGE_ORDER + ('B3.1',))
         self.assertEqual(STAGES['S1'].groups, ('nominal', 'pitch', 'roll', 'joint'))
         self.assertEqual(STAGES['S2'].groups, ('pitch', 'roll', 'joint', 'combined'))
         self.assertEqual(len(STAGES['S3'].groups), 4)

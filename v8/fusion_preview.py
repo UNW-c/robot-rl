@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from gymnasium import spaces
 from stable_baselines3 import PPO
 
 from .balance_preview import BalancePreview
@@ -64,6 +65,89 @@ class FusionEnv(V8StandEnv):
         self.priority.active = False
         self.retry_hold = 0
         return True
+
+
+class ArbitrationEnv(FusionEnv):
+    """Train arbitration and optional recovery offsets around two frozen controllers."""
+
+    def __init__(self, cfg, capture=False, *, walk=None, balance=None, course='B3.1'):
+        self.course = course
+        super().__init__(cfg, capture=capture, stage='W3.1')
+        self.walk = walk if walk is not None else PPO.load(cfg.fusion_walk, device='cpu')
+        self.balance = balance if balance is not None else PPO.load(cfg.fusion_balance, device='cpu')
+        self.step_goal = 12 if course == 'B3.2' else 4
+        self.residual_scale = cfg.b32_residual_scale if course == 'B3.2' else 0.0
+        self.action_space = spaces.Box(-1.0, 1.0, shape=(7 if self.residual_scale else 1,), dtype=np.float32)
+        self.fixed_gate = False
+
+    def _start_sequence(self):
+        super()._start_sequence()
+        self.takeovers = 0
+        self.best_forward_mm = 0.0
+
+    def decide(self, action):
+        if self.fixed_gate:
+            return self.select_balance()
+        tilt, rate = self._tilt_deg(), self._tilt_rate()
+        settling = self.recontacted and self.clock_phase >= 1
+        # Project signed tilt velocity: inward momentum can safely finish the correction.
+        limit = self.cfg.b2_target_deg + float(np.clip(action[0], -1, 1)) * (
+            self.cfg.tilt_deg - self.cfg.b2_target_deg)
+        forecast = tilt + np.degrees(rate * self.priority.lookahead_s)
+        request = settling and (forecast > limit or tilt > self.cfg.tilt_deg)
+        return self.priority.update(tilt, 0.0, max(rate, 0.0), False) or request
+
+    def step(self, action):
+        action = np.asarray(action, dtype=np.float64)
+        if action.shape != self.action_space.shape or not np.isfinite(action).all():
+            raise ValueError('Invalid fusion action')
+        was_active = self.priority.active
+        focused = self.course == 'B3.2' and self.cfg.b32_recovery_focus
+        # Charge delay only while a loaded landing is still diverging, never for returning roll.
+        urgent = (focused and not was_active and self.recontacted and self.clock_phase >= 1
+                  and self._tilt_deg() >= self.cfg.b2_target_deg and self._tilt_rate() > 0)
+        active = bool(self.decide(action))
+        self.priority.active = active
+        if active and not was_active:
+            self.held_ms = 0
+            self.takeovers += 1
+        if active:
+            command = self.balance.predict(self._observe()[:24], deterministic=True)[0]
+        elif self.recontacted:
+            command = self.walk.predict(self._observe(), deterministic=True)[0]
+        else:
+            command = np.zeros(6)
+        local = self.elapsed + self.cfg.period_ms - self.step_start_ms
+        delta = None
+        if self.residual_scale and (active or self.recontacted) and not self.fixed_gate:
+            delta = self.residual_scale * np.clip(action[1:], -1.0, 1.0)
+        obs, reward, done, timeout, info = self._step(command, balance_override=active, recovery_delta=delta)
+        if not (done or timeout) and self.finish_tick(info):
+            obs = self._observe()
+        # One bounded efficiency bonus per recovered step, never for skipping balance alone.
+        bonus = 0.0
+        if info['phase'] in ('Transfer', 'Pass'):
+            bonus = self.cfg.recovery_bonus * self.gait.step_ms / local
+            if self.course == 'B3.2':
+                # Only credit new forward ground at stable handoffs, capped at 10 mm per step.
+                forward = max(0.0, info['dx_mm'] - self.best_forward_mm)
+                self.best_forward_mm += forward
+                forward_weight = 0.25 if focused else 1.0
+                bonus += forward_weight * self.cfg.recovery_bonus * min(forward / 10.0, 1.0)
+        if focused:
+            # No payment for switching: avoid manufacturing repeated takeovers.
+            if urgent and not active:
+                bonus -= self.cfg.recovery_bonus * self.cfg.period_ms / self.gait.prepare_ms
+            if local > self.gait.step_ms and info['phase'] == 'Recover' and not info['held_ms']:
+                bonus -= self.cfg.recovery_bonus * self.cfg.period_ms / max(self.cfg.period_ms, self.cfg.recovery_timeout_ms)
+            if info['outcome'] == 'Unstable':
+                bonus -= 2.0 * self.cfg.recovery_bonus
+        reward += bonus
+        info.update(stage=self.course, balance_active=active, takeovers=self.takeovers,
+                    reward_total=reward, rew_continuity=bonus)
+        if self.capture:
+            info['frame'] = (*info['frame'][:-1], reward)
+        return obs, reward, done, timeout, info
 
 
 class FusionPreview(BalancePreview):

@@ -5,7 +5,7 @@ import logging
 import os
 import shutil
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from functools import partial
 from pathlib import Path
@@ -19,7 +19,8 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
-from .curriculum import REQUIRED_STREAK, STAGES, Progress
+from .bird_gait import BirdGait
+from .curriculum import FUSION_ORDER, REQUIRED_STREAK, STAGES, Progress
 from .environment import Settings, V8StandEnv
 
 
@@ -77,6 +78,9 @@ def make_env(cfg, capture, stage):
     os.environ['OMP_NUM_THREADS'] = '1'
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
     os.environ['MKL_NUM_THREADS'] = '1'
+    if stage in FUSION_ORDER:
+        from .fusion_preview import ArbitrationEnv
+        return ArbitrationEnv(cfg, capture, course=stage)
     env = V8StandEnv(cfg, capture=capture, stage=stage)
     return LandingStart(env) if env.landing_only else env
 
@@ -84,11 +88,26 @@ def make_env(cfg, capture, stage):
 def _new_policy(args, monitor, batch):
     return PPO('MlpPolicy', monitor, n_steps=args.rollout,
                batch_size=min(128, batch), n_epochs=6, gamma=0.99, gae_lambda=0.96,
-               learning_rate=3e-4, ent_coef=0.001, seed=args.seed, device='cpu')
+               learning_rate=args.learning_rate, clip_range=args.clip_range,
+               ent_coef=0.001, seed=args.seed, device='cpu')
 
 
 def _load_policy(path, monitor, args, batch, allow_expand):
     loaded = PPO.load(path, device='cpu')
+    if args.b32_recovery_focus:
+        # New optimizer and schedules; keep the checkpoint actor and critic weights.
+        policy = _new_policy(args, monitor, batch)
+        source = loaded.policy.state_dict()
+        if args.b32_residual_scale and loaded.action_space.shape == (1,):
+            target = policy.policy.state_dict()
+            for key in ('action_net.weight', 'action_net.bias', 'log_std'):
+                expanded = torch.zeros_like(target[key])
+                expanded[:1].copy_(source[key])
+                source[key] = expanded
+            log.info('Inherited gate; six zero-initialized recovery outputs, scale=%.3f', args.b32_residual_scale)
+        policy.policy.load_state_dict(source, strict=True)
+        log.info('Initialized from %s; lr=%g clip=%g', path, policy.learning_rate, policy.clip_range(1.0))
+        return policy
     if loaded.observation_space.shape == monitor.observation_space.shape:
         return PPO.load(path, env=monitor, device='cpu')
     if not allow_expand:
@@ -136,6 +155,8 @@ class ViewCallback(BaseCallback):
 
 
 def _episode(policy, env, seed, group):
+    if hasattr(env, 'fixed_gate'):
+        env.fixed_gate = policy is None
     obs, info = env.reset(seed=seed, options={'group': group})
     peak_torque_ratio = 0.0
     peak_spin = 0.0
@@ -143,7 +164,7 @@ def _episode(policy, env, seed, group):
     handoffs = []
     while True:
         if policy is None:
-            action = np.zeros(6, dtype=np.float32)
+            action = np.zeros(env.action_space.shape, dtype=np.float32)
         else:
             action = policy.predict(obs, deterministic=True)[0]
         obs, _, terminated, truncated, info = env.step(action)
@@ -157,12 +178,14 @@ def _episode(policy, env, seed, group):
             break
     return {
         'success': int(info['is_success']),
+        **({'takeovers': info['takeovers']} if 'takeovers' in info else {}),
         **({'landing_tilt_mean': float(np.mean(landings)) if landings else None,
             'handoff_tilt_mean': float(np.mean(handoffs)) if handoffs else None,
             'first_handoff_tilt': handoffs[0] if handoffs else None}
            if env.landing_only and env.cfg.active_recovery else {}),
         'held_ms': info['held_ms'],
         'completed_steps': info['completed_steps'],
+        **({'forward_cycles': info['forward_cycles']} if env.stage == 'W4' else {}),
         'dx_mm': info['dx_mm'],
         'dy_mm': info['dy_mm'],
         'outcome': info['outcome'],
@@ -189,7 +212,9 @@ def _episode(policy, env, seed, group):
 
 def evaluate(policy, cfg, stage, steps, trials, seed, path, include_baseline=True):
     spec = STAGES[stage]
-    env = V8StandEnv(cfg, stage=stage)
+    env = make_env(cfg, False, stage) if stage in FUSION_ORDER else V8StandEnv(cfg, stage=stage)
+    if stage in ('B3.2', 'W4'):
+        include_baseline = False
     rows = []
     rates = {}
     for index, group in enumerate(spec.groups):
@@ -197,6 +222,8 @@ def evaluate(policy, cfg, stage, steps, trials, seed, path, include_baseline=Tru
         for trial in range(trials):
             trial_seed = seed + index * 10000 + trial
             baseline = 'gait_only' if env.gait is not None else 'zero'
+            if stage == 'B3.1':
+                baseline = 'fixed_B3'
             methods = [(baseline, None), ('ppo', policy)] if include_baseline else [('ppo', policy)]
             for method, target in methods:
                 result = _episode(target, env, trial_seed, group)
@@ -276,7 +303,9 @@ def train(args):
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         os.environ[name] = '1'
     cfg = Settings(torque_mode=args.torque_mode or 'rated', w2_residual_scale=args.w2_residual_scale,
-                   active_recovery=args.active_recovery)
+                   active_recovery=args.active_recovery or args.stage in FUSION_ORDER,
+                   fusion_walk=args.fusion_walk, fusion_balance=args.fusion_balance,
+                   b32_recovery_focus=args.b32_recovery_focus, b32_residual_scale=args.b32_residual_scale)
     progress = Progress()
     checkpoint = None
     resume_same_stage = False
@@ -322,6 +351,17 @@ def train(args):
     else:
         stage = args.stage or 'S1'
         progress = Progress(stage=stage)
+    if stage in FUSION_ORDER:
+        if stage == 'B3.2':
+            gait = BirdGait()
+            cfg = replace(cfg, episode_ms=gait.start_ms + 12 * (gait.step_ms + cfg.recovery_timeout_ms))
+        if (args.init and stage == 'B3.1') or (args.resume and not resume_same_stage):
+            raise ValueError('Use --init with the B3.1 scalar checkpoint for a new B3.2 run')
+        for path in (cfg.fusion_walk, cfg.fusion_balance):
+            if not Path(path).is_file():
+                raise FileNotFoundError(f'Missing frozen controller: {path}')
+    if stage == 'W4' and cfg.torque_mode != 'bm50-peak':
+        raise ValueError('W4 requires bm50-peak')
     args.out.mkdir(parents=True, exist_ok=False)
     logging.getLogger().addHandler(logging.FileHandler(args.out / 'training.log', encoding='utf-8'))
     log.info('Output: %s', args.out.resolve())
@@ -346,6 +386,12 @@ def train(args):
         policy = _load_policy(checkpoint, monitor, args, batch, allow_expand=not resume_same_stage)
     else:
         policy = _new_policy(args, monitor, batch)
+        if stage == 'W4':
+            with torch.no_grad():
+                policy.policy.action_net.weight.zero_()
+                policy.policy.action_net.bias.zero_()
+            log.info('W4 zero action head, full-cycle residual %.2f, obs=%s, actions=%s',
+                     cfg.w4_residual_scale, monitor.observation_space.shape, monitor.action_space.shape)
     exploration_std = (args.exploration_std if args.exploration_std is not None
                        else STAGES[progress.stage].exploration_std)
     if not resume_same_stage:
@@ -397,6 +443,24 @@ def train(args):
             (args.out / 'course.json').write_text(
                 json.dumps(_course_document(progress, args, policy, target, best, best_by_stage, 'training'),
                            indent=2), encoding='utf-8')
+            if args.b32_recovery_focus or stage == 'W4':
+                # Keep the last policy for resumption, but evaluate exactly one selected snapshot.
+                if steps < target:
+                    continue
+                selected = args.out / f'best_{stage}.zip'
+                log.info('Final evaluation: %s at %d steps, streak=%d', selected, best['steps'], progress.streak)
+                final_eval = evaluate(PPO.load(selected, device='cpu'), cfg, stage, best['steps'],
+                                      args.final_trials, args.seed + 90000 + progress.checks * 100000,
+                                      args.out / 'evaluation_final.csv', include_baseline=False)
+                passed = eligible and progress.confirm(final_eval['rates'])[0]
+                final_eval.update(checkpoint=selected.name, eligible=eligible, passed=passed)
+                if passed:
+                    shutil.copyfile(selected, args.out / f'stage_{stage}.zip')
+                    record = dict(stage=stage, name=STAGES[stage].name, passed_steps=best['steps'],
+                                  gate=final_eval, best=best, next_stage=progress.next_stage)
+                    (args.out / f'stage_{stage}.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
+                last_phase = 'complete' if passed else 'budget_exhausted'
+                break
             if eligible:
                 log.info('Stage %s has %d consecutive passes; running gate confirmation with %d trials per group',
                          progress.stage, progress.streak, args.final_trials)
@@ -432,7 +496,7 @@ def train(args):
                              old_stage, 100 * gate_score, progress.passed_stages, progress.next_stage)
                     if args.auto_promote and progress.next_stage is not None:
                         next_spec = STAGES[progress.next_stage]
-                        if old_stage in ('W3.0', 'W3.1') or next_spec.obs_dim != STAGES[old_stage].obs_dim:
+                        if old_stage in ('W3.0', 'W3.1', 'W3', *FUSION_ORDER) or next_spec.obs_dim != STAGES[old_stage].obs_dim:
                             log.info('Stage %s requires an environment restart (obs %d -> %d); '
                                      'stopping at gate for review and restart',
                                      progress.next_stage, STAGES[old_stage].obs_dim, next_spec.obs_dim)
@@ -470,6 +534,8 @@ def train(args):
                 else:
                     log.info('Stage %s gate confirmation failed (score=%.1f%%); streak reset', progress.stage,
                              100 * gate_score)
+                    if steps >= target:
+                        final_eval = gate
             if view is not None and not view.is_running():
                 break
         if final_eval is None:
@@ -502,6 +568,12 @@ def train(args):
 def main():
     parser = argparse.ArgumentParser(description='V8_Bird_R2 staged PPO training')
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--b32-recovery-focus', action='store_true')
+    parser.add_argument('--b32-residual-scale', type=float, default=0.0)
+    parser.add_argument('--learning-rate', type=float, default=3e-4)
+    parser.add_argument('--clip-range', type=float, default=0.2)
+    parser.add_argument('--fusion-walk', default='')
+    parser.add_argument('--fusion-balance', default='')
     parser.add_argument('--active-recovery', action='store_true',
                         help='reward tilt return, braking and handoff quality in a new W3.1 run')
     parser.add_argument('--w2-residual-scale', type=float, help='W2 bird gait plus scaled policy output')
@@ -526,6 +598,10 @@ def main():
     parser.add_argument('--out', type=Path,
                         default=Path('runs') / datetime.now().strftime('v8_%Y%m%d_%H%M%S'))
     args = parser.parse_args()
+    if args.b32_residual_scale and (not args.b32_recovery_focus or not 0 < args.b32_residual_scale <= 0.05):
+        parser.error('Use --b32-residual-scale in (0, 0.05] with --b32-recovery-focus')
+    if args.b32_recovery_focus and (args.stage != 'B3.2' or not args.init or args.resume):
+        parser.error('Recovery fine-tuning requires --stage B3.2 --init CHECKPOINT')
     if args.active_recovery and (args.resume or args.stage != 'W3.1'):
         parser.error('Use --active-recovery with a new --stage W3.1 run')
     if args.resume and args.init:

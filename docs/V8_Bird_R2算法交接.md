@@ -1,5 +1,13 @@
 # V8_Bird_R2 算法交接：移动与倒地自起
 
+> **B3.2 定向微调 02，未晋级。** `runs/v8_b32_stride_02/run.json`；继承 01 的 `best_B3.2.zip`，LR 5e-5、clip 0.1、std 0.06，前进奖励降至 25%，增加外倾延迟、等待未稳和超时扣分，判据不变。18432 步含验收 66.8 s，三轮各 6 次成功 5/4/3；重新加载 6144 步最佳快照验收左右各 9/20，21 次 Unstable、1 次 Fall，平均 9.35 步。成功回合平均 97.97 mm、6.479 s、15.12 mm/s。下一步定位接管时序与稳定保持中断原因。
+
+> **B3.2 十二步连续前进，18432 步预算已跑完，未晋级。** `runs/v8_b32_stride_01/run.json` 记录参数；从 B3.1 初始化，冻结 W3.1/B2，回稳交接时仅奖励新增前移（每步上限 10 mm）。65.2 s 含评估，最后 `ppo.zip` 左右各 9/20，平均 9.2 步；21 次回稳超时、1 次摔倒。18 个成功回合平均前移 94.86 mm、6.546 s、合计距离/耗时 14.49 mm/s。`best_B3.2.zip` 为 6144 步小样本快照，不是晋级权重。
+
+> **B3.1 四步动态接管：6144 步通过，暂停 Review。** `python -m v8.train --stage B3.1 --fusion-walk runs/v8_w31_active_01/stage_W3.1.zip --fusion-balance runs/v8_b2_dynamic_01/stage_B2.zip --torque-mode bm50-peak --workers 3 --steps 6144 --rollout 256 --samples 3 --eval-every 1536 --eval-trials 4 --final-trials 20 --seed 53 --out runs/v8_b31_gate_01`（复现换新目录）。`stage_B3.1.zip` 是 28 输入、1 输出的阈值策略，须与两个冻结六轴策略和 `ArbitrationEnv` 配合使用。落地后用 50 ms 带方向倾角预测与 1–5° 动态阈值比较，保留全阶段风险抢占和 B2 接管后 150 ms 稳定要求。40 项回归通过。
+>
+> `evaluation_gate.csv`：固定 B3 40/40，B3.1 左右各 19/20，无摔倒。两者均成功的 38 个初态：平均接管 4 → 1.08 次，耗时 2510 → 2115 ms，前移 27.36 → 34.21 mm，末倾角 0.26 → 1.07°。左 trial 1 完成 3 步、右 trial 12 完成 2 步后 Unstable，超时时已连续稳定 100/130 ms，未满 150 ms。保留固定 B3 基线，未测 B3.1 十二步。
+
 > **B3 十二步预览：同一 seed 左右各 12/12，暂停待 Review。** `python -m v8.fusion_preview --walk runs/v8_w31_active_01/stage_W3.1.zip --balance runs/v8_b2_dynamic_01/stage_B2.zip --steps 12 --seed 490059 --out runs/v8_b3_12_preview_01`（复现换新目录）。仅扩展预览步数和总时限，未训练。左起 7300 ms、87.2 mm、末态 0.24°/0.06 rad/s；右起 7280 ms、87.1 mm、末态 0.38°/0.06 rad/s。24 次接管均在落地后、每步开始后 200 ms，接管角速度 0.43–0.89 rad/s，均超 0.3；B2 控制时间含保持共 4700/4680 ms。原 W3.1 左起 5/12，右起 12/12（5470 ms、132.4 mm）。当前逐步回稳牺牲速度，未验证单支撑救险或正式门禁。`runs/v8_b3_12_preview_01/balance.gif`。
 
 > **B3 冻结双策略两步预览，待 Review，尚非训练课程。** `python -m v8.fusion_preview --walk runs/v8_w31_active_01/stage_W3.1.zip --balance runs/v8_b2_dynamic_01/stage_B2.zip --out runs/v8_b3_preview_01`（换新目录复现）。每 10 ms 判断倾角超 6.8° 或倾角 >3° 且外倾趋势按 50 ms 外推超 6.8°；落地且摆动时钟结束后，倾角 >3° 或角速度 >0.3 rad/s 也触发。B2 直接控制，回稳保持 150 ms；抬脚前中断则回稳后同脚重试，不计步。足力判据仅供仿真。39 项测试通过。

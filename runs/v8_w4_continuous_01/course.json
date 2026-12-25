@@ -1,0 +1,115 @@
+{
+  "stage": "W4",
+  "stage_name": "W4 \u516d\u8f74\u8fde\u7eed\u52a8\u6001\u884c\u8d70",
+  "phase": "budget_exhausted",
+  "threshold": 0.9,
+  "groups": [
+    "swing_left",
+    "swing_right"
+  ],
+  "streak": 0,
+  "required_streak": 3,
+  "checks": 4,
+  "passed_stages": [],
+  "complete": false,
+  "awaiting_review": false,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 49152,
+  "target_steps": 49152,
+  "best": {
+    "stage": "W4",
+    "steps": 24576,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "score": 1.0
+  },
+  "bests": {
+    "W4": {
+      "stage": "W4",
+      "steps": 24576,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 6,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "W4",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "swing_left": 0.8333333333333334,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W4",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 1,
+      "checks": 2,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W4",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 2,
+      "checks": 3,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W4",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 4,
+      "rates": {
+        "swing_left": 0.8333333333333334,
+        "swing_right": 1.0
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W4",
+    "steps": 24576,
+    "rates": {
+      "swing_left": 0.8,
+      "swing_right": 0.95
+    },
+    "min_rate": 0.8,
+    "mean_rate": 0.875,
+    "trials": 20,
+    "checkpoint": "best_W4.zip",
+    "eligible": false,
+    "passed": false
+  },
+  "global_seed": 53
+}

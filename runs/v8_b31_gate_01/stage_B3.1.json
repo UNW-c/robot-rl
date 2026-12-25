@@ -1,0 +1,31 @@
+{
+  "stage": "B3.1",
+  "name": "B3.1 \u56db\u6b65\u52a8\u6001\u63a5\u7ba1",
+  "passed_steps": 6144,
+  "gate": {
+    "stage": "B3.1",
+    "steps": 6144,
+    "rates": {
+      "swing_left": 0.95,
+      "swing_right": 0.95
+    },
+    "min_rate": 0.95,
+    "mean_rate": 0.95,
+    "trials": 20,
+    "score": 0.95,
+    "passed": true
+  },
+  "best": {
+    "stage": "B3.1",
+    "steps": 3072,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 4,
+    "score": 1.0
+  },
+  "next_stage": null
+}

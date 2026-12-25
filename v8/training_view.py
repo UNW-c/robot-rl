@@ -62,6 +62,8 @@ def _label(name, info, sigma, total, frame):
     if info.get('landing_only') and not outcome and info['phase'] != 'Transfer':
         phase = ('引导迈步' if info['guided'] else f'主动回稳 {info["held_ms"]} ms')
     group = GROUP_ZH.get(info.get('group'), info.get('group', ''))
+    if 'balance_active' in info and not outcome:
+        phase = 'B2 平衡接管' if info['balance_active'] else 'W3.1 行走'
     if info.get('stage') == 'W1':
         force_line = (f'左载 目标 {100 * info["target_left_ratio"]:.0f}%  '
                       f'实际 {100 * info["left_load_ratio"]:.1f}%  '
@@ -124,7 +126,12 @@ class Sample:
 class Comparison:
     def __init__(self, cfg, count, policy, stage='S1'):
         self.samples = [Sample(name) for name in ('探索', '当前', '最佳')[:count]]
-        self.branches = [(V8StandEnv(cfg, capture=True, stage=stage), deepcopy(policy))
+        def branch():
+            if stage in ('B3.1', 'B3.2'):
+                from .fusion_preview import ArbitrationEnv
+                return ArbitrationEnv(cfg, capture=True, course=stage)
+            return V8StandEnv(cfg, capture=True, stage=stage)
+        self.branches = [(branch(), deepcopy(policy))
                          for _ in range(max(0, count - 1))]
         self.count = count
         self.period = cfg.period_ms
