@@ -1,0 +1,33 @@
+{
+  "stage": "W5.0",
+  "name": "W5.0 \u81ea\u7531\u59ff\u6001\u5927\u6b65\u5e45\u76f4\u8d70",
+  "passed_steps": 262144,
+  "gate": {
+    "stage": "W5.0",
+    "steps": 262144,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 20,
+    "training_streak": 5,
+    "checkpoint": "best_W5.0.zip",
+    "eligible": true,
+    "passed": true
+  },
+  "best": {
+    "stage": "W5.0",
+    "steps": 262144,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "score": 1.0
+  },
+  "next_stage": null
+}

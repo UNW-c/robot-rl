@@ -26,6 +26,8 @@ W2_UNLOAD_FORCE_N = 1.0
 W2_SETTLE_MS = 200
 W2_RESET_ATTEMPTS = 10
 W3_STEPS = 12
+GAIT_RANGE_RAD = np.radians([5., 10., 10.] * 2)
+FREE_RANGE_DEG = (12., 30., 35.) * 2
 RECOVERY_STAGES = ('W3.0', 'W3.1')
 ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3', *CONTINUOUS_STAGES)
 WALKING_STAGES = ('W2', *ALTERNATING_STAGES)
@@ -118,6 +120,12 @@ class Settings:
     w4_cycle_min_mm: float = 5.0
     w4_total_min_mm: float = 60.0
     w4_margin_focus: bool = False
+    w5_speed_cap_mm_s: float = 120.0
+    w5_speed_weight: float = 12.0
+    w5_cycle_weight: float = 10.0
+    w5_milestone_scale: float = 0.16
+    w5_smooth_scale: float = 0.7
+    w5_min_speed_mm_s: float = 40.0
     mirror_symmetry: bool = False
     recovery_timeout_ms: int = 400
     w31_landing_only: bool = True
@@ -208,6 +216,7 @@ class V8StandEnv(gym.Env):
         self.cfg = cfg
         self.capture = capture
         self.stage = stage
+        self.free_stride = stage == 'W5.0'
         self.balance_source = None
         self.gait = None
         self.gated = stage in RECOVERY_STAGES
@@ -218,6 +227,11 @@ class V8StandEnv(gym.Env):
             if self.gated:
                 if cfg.period_ms != 10 or cfg.recovery_timeout_ms < 0 or cfg.recovery_timeout_ms % 10:
                     raise ValueError('Recovery requires 10 ms ticks and an aligned timeout')
+            elif self.free_stride:
+                if cfg.episode_ms not in (10000, 20000) or cfg.period_ms != 10:
+                    raise ValueError('W5.0 requires 10 or 20 seconds at 100 Hz')
+                self.step_goal = 2 * (cfg.episode_ms // 1000)
+                self.gait_slots = (cfg.episode_ms - self.gait.start_ms + self.gait.step_ms - 1) // self.gait.step_ms
             elif stage == 'W4.1':
                 if cfg.period_ms != 10 or cfg.episode_ms not in (20000, 60000):
                     raise ValueError('W4.1 needs a 20 s or 60 s horizon at 100 Hz')
@@ -260,11 +274,17 @@ class V8StandEnv(gym.Env):
         self.kp = np.asarray(cfg.kp, dtype=np.float64)
         self.kd = np.asarray(cfg.kd, dtype=np.float64)
         self.action_range = np.radians(np.asarray(cfg.action_range_deg, dtype=np.float64))
+        if self.free_stride:
+            self.action_range = np.radians(FREE_RANGE_DEG)
         self.joint_sigma = radians(cfg.joint_sigma_deg)
         self.upright_sigma = radians(cfg.upright_sigma_deg)
         self.force_window = max(1, cfg.foot_force_window_ms // cfg.period_ms)
         self.torso = self.model.body('Torso').id
         self.floor = self.model.geom('floor').id
+        if self.free_stride:
+            self.foot_ids = {i for i in range(self.model.ngeom)
+                             if self.model.geom(i).name.startswith(('L_foot_', 'R_foot_'))}
+            self.min_up_z = cos(radians(cfg.fall_tilt_deg))
         self.foot_site_l = self.model.site('L_foot').id
         self.foot_site_r = self.model.site('R_foot').id
         self.hip_body_l = self.model.body('L_Thigh').id
@@ -618,6 +638,7 @@ class V8StandEnv(gym.Env):
         self.cycle_x = self.start_xy[0]
         self.forward_cycles = 0
         self.cycle_start_steps = 0
+        self.last_landed_side = 0
 
     def _next_foot(self, *, change_side=True):
         self.landing_recovery = None
@@ -644,6 +665,18 @@ class V8StandEnv(gym.Env):
         limit = np.minimum(self.torque_limit, envelope)
         return np.clip(torque, -limit, limit)
 
+    def _unsafe_stride(self):
+        q = self.data.qpos
+        # Free-joint quaternion is w,x,y,z. Body Z projected onto world Z is R[2,2].
+        if q[2] < self.cfg.fall_height_m or 1 - 2 * (q[4]**2 + q[5]**2) < self.min_up_z:
+            return True
+        for contact in self.data.contact:
+            if contact.geom1 == self.floor and contact.geom2 not in self.foot_ids:
+                return True
+            if contact.geom2 == self.floor and contact.geom1 not in self.foot_ids:
+                return True
+        return False
+
     def _advance(self, target, action):
         previous_target = self.last_target.copy()
         smooth = float(np.mean(np.square((target - previous_target) / self.action_range)))
@@ -655,10 +688,13 @@ class V8StandEnv(gym.Env):
             self.data.xfrc_applied[self.torso, :2] = np.asarray(self.push['direction']) * self.push['force_n']
         else:
             self.data.xfrc_applied[self.torso, :2] = 0.0
+        self.unsafe_stride = False
         for _ in range(self.substeps):
             torque = self._servo_torque()
             self.data.ctrl[:] = torque
             mj.mj_step(self.model, self.data)
+            if self.free_stride and not self.unsafe_stride:
+                self.unsafe_stride = self._unsafe_stride()
             np.maximum(self.peak_torque, np.abs(self.data.actuator_force), out=self.peak_torque)
         self.data.xfrc_applied[self.torso, :2] = 0.0
         self.tau_last = torque.copy()
@@ -687,6 +723,8 @@ class V8StandEnv(gym.Env):
                 base = self.gait.action(tick, self.swing_side, 1)
             else:
                 slots = self.step_goal if alternating else 1
+                if self.free_stride:
+                    slots = self.gait_slots
                 if self.stage == 'W4.1':
                     # Keep driving during the final partial cycle beyond the last scored pair.
                     slots += 2
@@ -695,11 +733,18 @@ class V8StandEnv(gym.Env):
             if self.stage in CONTINUOUS_STAGES:
                 scale = self.cfg.w4_residual_scale
             # Keep the live velocity and servo history across each handoff.
-            command = base if guided else np.clip(base + scale * command, -1.0, 1.0)
+            if not self.free_stride:
+                command = base if guided else np.clip(base + scale * command, -1.0, 1.0)
         if recovery_delta is not None:
             # Apply once after the frozen branch's own scaling, before physical limits.
             command = np.clip(command + recovery_delta, -1.0, 1.0)
-        target = np.clip(Q_REF + command * self.action_range, self.model.jnt_range[1:, 0],
+        offset = command * self.action_range
+        if self.free_stride:
+            # The physical prior retains its original amplitude; only PPO gets the wider range.
+            offset += base * GAIT_RANGE_RAD
+            prior_tau = self.tau_last.copy()
+            prior_x = float(self.data.qpos[0])
+        target = np.clip(Q_REF + offset, self.model.jnt_range[1:, 0],
                          self.model.jnt_range[1:, 1])
         start = self.data.qpos.copy() if self.capture else None
         initial = None
@@ -708,7 +753,7 @@ class V8StandEnv(gym.Env):
             mj.mj_getState(self.model, self.data, initial, SNAPSHOT)
         smooth = self._advance(target, command)
         up = self._up_vector()
-        tilt = self._tilt_deg(up)
+        tilt = (float(np.degrees(np.arccos(np.clip(up[2], -1, 1)))) if self.free_stride else self._tilt_deg(up))
         if walking:
             swing_start = CLOCK_START_MS
             if self.gated:
@@ -744,10 +789,12 @@ class V8StandEnv(gym.Env):
                     if (self.swing_unloaded and swing_clearance >= W2_MIN_CLEARANCE_M
                             and support_force >= self.cfg.foot_force_min_n):
                         self.lift_reached = True
-                elif swing_force >= self.cfg.foot_force_min_n:
+                elif (swing_force >= self.cfg.foot_force_min_n
+                      and (not self.free_stride or self.last_landed_side != self.swing_side)):
                     self.recontacted = True
                     if alternating and not self.gated:
                         self.completed_steps += 1
+                        self.last_landed_side = self.swing_side
         self.target_left_ratio = self._pose_target_ratio()
         shift_error = abs(left_ratio - self.target_left_ratio)
         unload_score = 0.0
@@ -757,7 +804,11 @@ class V8StandEnv(gym.Env):
         leg_shortening = 0.0
         if walking:
             leg_shortening = max(0.0, self.swing_leg_length_ref - self._leg_length(self.swing_side))
-        if self.stage == 'W1':
+        if self.free_stride:
+            shift_score = 0.0
+            if self.swing_unloaded and not self.recontacted and support_force >= self.cfg.foot_force_min_n:
+                lift_score = float(np.clip(swing_clearance / W2_PEAK_CLEARANCE_M, 0, 1))
+        elif self.stage == 'W1':
             shift_score = float(np.exp(-np.square(shift_error / self.cfg.shift_sigma)))
         elif self.landing_only and self.recontacted:
             # Match support to the moving COM, not a fixed 50:50 stance.
@@ -819,6 +870,8 @@ class V8StandEnv(gym.Env):
         hold_ms = STAGES[self.stage].hold_ms
         fallen = (tilt > self.cfg.fall_tilt_deg or torso_z < self.cfg.fall_height_m
                   or not np.isfinite(self.data.qpos).all())
+        if self.free_stride:
+            fallen = fallen or self.unsafe_stride
         success = newly_achieved = False
         recovered = recovery_timeout = False
         recovery_reward = 0.0
@@ -877,16 +930,24 @@ class V8StandEnv(gym.Env):
                 advance_mm = 1000.0 * (self.data.qpos[0] - self.cycle_x)
                 if self.completed_steps - self.cycle_start_steps == 2 and not fallen:
                     self.forward_cycles += int(advance_mm >= self.cfg.w4_cycle_min_mm)
-                    recovery_reward = self.cfg.recovery_bonus * float(np.clip(advance_mm / 20.0, 0, 1))
-                    if self.cfg.w4_margin_focus:
+                    if self.free_stride:
+                        cycle_s = 2 * self.gait.step_ms / 1000.0
+                        # Pay the larger stride bonus only after two verified alternating landings.
+                        stride_fraction = np.clip(advance_mm / (cycle_s * self.cfg.w5_speed_cap_mm_s), 0, 1)
+                        recovery_reward = self.cfg.w5_cycle_weight * float(stride_fraction)
+                    else:
+                        recovery_reward = self.cfg.recovery_bonus * float(np.clip(advance_mm / 20.0, 0, 1))
+                    if self.cfg.w4_margin_focus and not self.free_stride:
                         # Saturate near the required average so one long stride cannot offset a short one.
                         target_mm = self.cfg.w4_total_min_mm / (self.step_goal // 2)
                         recovery_reward += 0.5 * float(np.clip(advance_mm / target_mm, 0, 1))
                 self.cycle_start_steps = self.completed_steps
                 self.cycle_x = self.data.qpos[0]
+            required_mm = (self.cfg.w5_min_speed_mm_s * self.cfg.episode_ms / 1000
+                           if self.free_stride else self.cfg.w4_total_min_mm)
             success = (not fallen and self.elapsed >= self.cfg.episode_ms
                        and self.completed_steps >= self.step_goal and self.forward_cycles >= self.step_goal // 2
-                       and 1000.0 * (self.data.qpos[0] - self.start_xy[0]) >= self.cfg.w4_total_min_mm)
+                       and 1000.0 * (self.data.qpos[0] - self.start_xy[0]) >= required_mm)
         elif alternating:
             success = not fallen and self.elapsed >= self.cfg.episode_ms and self.completed_steps == W3_STEPS
         else:
@@ -919,7 +980,18 @@ class V8StandEnv(gym.Env):
             'smooth_penalty': -self.cfg.w_smooth * smooth,
         }
         milestone_bonus = 0.0
-        if self.stage in CONTINUOUS_STAGES and self.cfg.w4_margin_focus:
+        if self.free_stride:
+            # Signed, bounded progress; forward/backward sway cannot earn repeated positive credit.
+            terms = dict.fromkeys(terms, 0.0)
+            speed = (self.data.qpos[0] - prior_x) * 1000 / dt
+            excess_spin = max(0.0, np.linalg.norm(self.gyro[:2]) - self.cfg.w2_spin_band_rad_s)
+            terms.update(survival=dt if not fallen else 0.0,
+                         advance=0.0 if fallen else self.cfg.w5_speed_weight * dt * float(np.clip(speed / self.cfg.w5_speed_cap_mm_s, -1, 1)),
+                         lift=self.cfg.w_lift * dt * lift_score,
+                         spin_penalty=-0.1 * dt * excess_spin**2,
+                         smooth_penalty=-self.cfg.w5_smooth_scale * self.cfg.w_smooth * smooth,
+                         torque_penalty=-self.cfg.w_torque * dt * float(np.mean(((self.tau_last - prior_tau) / self.torque_limit)**2)))
+        elif self.stage in CONTINUOUS_STAGES and self.cfg.w4_margin_focus:
             # Penalize sustained excursions outside the normal gait band, not natural sway.
             excess = max(0.0, tilt - self.cfg.w2_tilt_band_deg)
             terms['tilt_margin'] = -dt * (excess / self.cfg.upright_sigma_deg) ** 2
@@ -933,6 +1005,8 @@ class V8StandEnv(gym.Env):
             if self.recontacted and 'recontact' not in self.milestones:
                 self.milestones.add('recontact')
                 milestone_bonus += 1.0
+        if self.free_stride:
+            milestone_bonus *= self.cfg.w5_milestone_scale
         # Waiting earns only new recovery progress, not extra survival time.
         if self.gated and self.elapsed - self.step_start_ms > self.gait.step_ms:
             for key in ('upright', 'height', 'contact', 'shift'):

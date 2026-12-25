@@ -21,7 +21,7 @@ from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
 from .bird_gait import BirdGait
 from .curriculum import CONTINUOUS_STAGES, FUSION_ORDER, REQUIRED_STREAK, STAGES, Progress
-from .environment import Settings, V8StandEnv
+from .environment import FREE_RANGE_DEG, Settings, V8StandEnv
 
 
 log = logging.getLogger(__name__)
@@ -368,6 +368,9 @@ def train(args):
                 raise FileNotFoundError(f'Missing frozen controller: {path}')
     if stage == 'W4' and args.init:
         cfg = replace(cfg, w4_margin_focus=True)
+    if stage == 'W5.0':
+        cfg = replace(cfg, episode_ms=10000, action_range_deg=FREE_RANGE_DEG,
+                      fall_tilt_deg=45.0, fall_height_m=0.11, w4_margin_focus=False)
     if stage == 'W4.1':
         if checkpoint is None:
             raise ValueError('W4.1 requires a trained W4 checkpoint')
@@ -398,12 +401,13 @@ def train(args):
         policy = _load_policy(checkpoint, monitor, args, batch, allow_expand=not resume_same_stage)
     else:
         policy = _new_policy(args, monitor, batch)
-        if stage == 'W4':
+        if stage in ('W4', 'W5.0'):
             with torch.no_grad():
                 policy.policy.action_net.weight.zero_()
                 policy.policy.action_net.bias.zero_()
-            log.info('W4 zero action head, full-cycle residual %.2f, obs=%s, actions=%s',
-                     cfg.w4_residual_scale, monitor.observation_space.shape, monitor.action_space.shape)
+            log.info('%s zero action head, policy range deg=%s, obs=%s, actions=%s', stage,
+                     cfg.action_range_deg if stage == 'W5.0' else np.asarray(cfg.action_range_deg) * cfg.w4_residual_scale,
+                     monitor.observation_space.shape, monitor.action_space.shape)
     exploration_std = (args.exploration_std if args.exploration_std is not None
                        else STAGES[progress.stage].exploration_std)
     if not resume_same_stage:
@@ -466,8 +470,8 @@ def train(args):
                                       args.out / 'evaluation_final.csv', include_baseline=False)
                 # W4.1 uses the independent bilateral gate; keep the observed training streak intact.
                 observed_streak = progress.streak
-                passed = (eligible or stage == 'W4.1') and progress.confirm(final_eval['rates'])[0]
-                if stage == 'W4.1':
+                passed = (eligible or stage in ('W4.1', 'W5.0')) and progress.confirm(final_eval['rates'])[0]
+                if stage in ('W4.1', 'W5.0'):
                     progress.streak = observed_streak
                     final_eval['training_streak'] = observed_streak
                 final_eval.update(checkpoint=selected.name, eligible=eligible, passed=passed)
@@ -590,7 +594,7 @@ def main():
     parser.add_argument('--learning-rate', type=float, default=3e-4)
     parser.add_argument('--clip-range', type=float, default=0.2)
     parser.add_argument('--target-kl', type=float, default=None, help='PPO early-stop target per update')
-    parser.add_argument('--mirror-symmetry', action='store_true', help='Canonical left-swing policy frame for W4/W4.1')
+    parser.add_argument('--mirror-symmetry', action='store_true', help='Canonical left-swing policy frame for continuous walking')
     parser.add_argument('--fusion-walk', default='')
     parser.add_argument('--fusion-balance', default='')
     parser.add_argument('--active-recovery', action='store_true',

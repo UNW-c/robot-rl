@@ -20,7 +20,7 @@ class StageSpec:
     exploration_std: float = 0.2
 
 
-CONTINUOUS_STAGES = ('W4', 'W4.1')
+CONTINUOUS_STAGES = ('W4', 'W4.1', 'W5.0')
 STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3', *CONTINUOUS_STAGES)
 BALANCE_ORDER = ('B1', 'B2')
 FUSION_ORDER = ('B3.1', 'B3.2')
@@ -36,6 +36,11 @@ W2_GROUPS = ('swing_left', 'swing_right')
 RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
                 *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
 STAGES = {
+    'W5.0': StageSpec(
+        stage='W5.0', name='W5.0 自由姿态大步幅直走', threshold=0.90, groups=W2_GROUPS,
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=28, exploration_std=0.20,
+    ),
     'W4.1': StageSpec(
         stage='W4.1', name='W4.1 长时连续直走', threshold=0.90, groups=W2_GROUPS,
         reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
