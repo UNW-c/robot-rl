@@ -1,0 +1,169 @@
+{
+  "stage": "W5.2a",
+  "stage_name": "W5.2a \u7a33\u8d70\u5fae\u5f2f",
+  "phase": "budget_exhausted",
+  "threshold": 0.9,
+  "groups": [
+    "straight",
+    "turn_left",
+    "turn_right"
+  ],
+  "streak": 0,
+  "required_streak": 3,
+  "checks": 7,
+  "passed_stages": [],
+  "complete": false,
+  "awaiting_review": false,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 196608,
+  "target_steps": 196608,
+  "best": {
+    "stage": "W5.2a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "turn_left": 0.5,
+      "turn_right": 0.6666666666666666
+    },
+    "min_rate": 0.5,
+    "mean_rate": 0.7222222222222222,
+    "trials": 6,
+    "tracking_score": 0.8682476646252041,
+    "score": 0.5
+  },
+  "bests": {
+    "W5.2a": {
+      "stage": "W5.2a",
+      "steps": 65536,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.5,
+        "turn_right": 0.6666666666666666
+      },
+      "min_rate": 0.5,
+      "mean_rate": 0.7222222222222222,
+      "trials": 6,
+      "tracking_score": 0.8682476646252041,
+      "score": 0.5
+    }
+  },
+  "history": [
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.5,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.5,
+        "turn_right": 0.5
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.5,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 2,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.5,
+        "turn_right": 0.6666666666666666
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.5,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 3,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.6666666666666666,
+        "turn_right": 0.5
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 4,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.6666666666666666,
+        "turn_right": 0.3333333333333333
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.16666666666666666,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 5,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.8333333333333334,
+        "turn_right": 0.16666666666666666
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 6,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.3333333333333333,
+        "turn_right": 0.3333333333333333
+      }
+    },
+    {
+      "stage": "W5.2a",
+      "kind": "gate",
+      "score": 0.75,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 7,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.75,
+        "turn_right": 0.75
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W5.2a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "turn_left": 0.75,
+      "turn_right": 0.75
+    },
+    "min_rate": 0.75,
+    "mean_rate": 0.8333333333333334,
+    "trials": 12,
+    "tracking_score": 0.8670035772929805,
+    "training_streak": 0,
+    "checkpoint": "best_W5.2a.zip",
+    "eligible": false,
+    "passed": false
+  },
+  "global_seed": 1757
+}

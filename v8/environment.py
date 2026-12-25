@@ -10,6 +10,9 @@ import mujoco as mj
 import numpy as np
 
 from .bird_gait import BirdGait
+from .micro_turn import TurnTracker, hip_bias, sample_turn
+from .omni import LEGACY_WZ_MAX, VX_MAX, WZ_MAX, BalanceTracker, MotionTracker, sample_command
+from .curriculum import OMNI_STAGES
 from .curriculum import BALANCE_ORDER, CONTINUOUS_STAGES, PUSH_DIRECTIONS, RESET_GROUPS, STAGES
 
 
@@ -28,6 +31,7 @@ W2_RESET_ATTEMPTS = 10
 W3_STEPS = 12
 GAIT_RANGE_RAD = np.radians([5., 10., 10.] * 2)
 FREE_RANGE_DEG = (12., 30., 35.) * 2
+SLOW_RANGE_DEG = (18., 30., 35.) * 2
 RECOVERY_STAGES = ('W3.0', 'W3.1')
 ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3', *CONTINUOUS_STAGES)
 WALKING_STAGES = ('W2', *ALTERNATING_STAGES)
@@ -124,6 +128,8 @@ class Settings:
     w5_speed_weight: float = 12.0
     w5_cycle_weight: float = 10.0
     w5_milestone_scale: float = 0.16
+    conditioned_gait: bool = False
+    omni_wz_max: float = WZ_MAX
     w5_smooth_scale: float = 0.7
     w5_min_speed_mm_s: float = 40.0
     mirror_symmetry: bool = False
@@ -152,6 +158,7 @@ class Settings:
     @classmethod
     def from_saved(cls, saved):
         config = dict(saved)
+        config.setdefault('omni_wz_max', LEGACY_WZ_MAX)
         # Earlier W3.1 checkpoints applied the residual during the swing too.
         config.setdefault('w31_landing_only', False)
         for key in ('kp', 'kd', 'action_range_deg'):
@@ -216,7 +223,11 @@ class V8StandEnv(gym.Env):
         self.cfg = cfg
         self.capture = capture
         self.stage = stage
-        self.free_stride = stage == 'W5.0'
+        self.omni = stage in OMNI_STAGES
+        self.slow_balance = stage == 'W5.1a'
+        self.command_deck = []
+        self.micro_turn = stage == 'W5.2a'
+        self.free_stride = stage == 'W5.0' or self.omni or self.micro_turn
         self.balance_source = None
         self.gait = None
         self.gated = stage in RECOVERY_STAGES
@@ -275,7 +286,7 @@ class V8StandEnv(gym.Env):
         self.kd = np.asarray(cfg.kd, dtype=np.float64)
         self.action_range = np.radians(np.asarray(cfg.action_range_deg, dtype=np.float64))
         if self.free_stride:
-            self.action_range = np.radians(FREE_RANGE_DEG)
+            self.action_range = np.radians(SLOW_RANGE_DEG if self.slow_balance else FREE_RANGE_DEG)
         self.joint_sigma = radians(cfg.joint_sigma_deg)
         self.upright_sigma = radians(cfg.upright_sigma_deg)
         self.force_window = max(1, cfg.foot_force_window_ms // cfg.period_ms)
@@ -398,6 +409,8 @@ class V8StandEnv(gym.Env):
                 local = min(local, self.gait.step_ms)
             angle = 2 * np.pi * local / self.gait.step_ms
             features.append(np.array([sin(angle), cos(angle)]))
+        if self.omni or self.micro_turn:
+            features.append(np.array([self.command[0] / VX_MAX, self.command[1] / self.cfg.omni_wz_max]))
         obs = np.concatenate(features).astype(np.float32)
         if self._mirror_swing():
             # Reflect up as a vector and gyro as an axial vector. Opposed hip axes
@@ -406,6 +419,8 @@ class V8StandEnv(gym.Env):
             for start in (6, 12, 18):
                 obs[start:start + 6] = np.roll(obs[start:start + 6], 3)
             obs[24] = 1.0
+            if self.omni or self.micro_turn:
+                obs[29] *= -1
         return obs
 
     def _mirror_swing(self):
@@ -556,11 +571,22 @@ class V8StandEnv(gym.Env):
         self.group = str(opts.get('group', 'train'))
         if self.stage in BALANCE_ORDER:
             return self._reset_balance(seed)
-        if self.group not in RESET_GROUPS:
+        if self.micro_turn:
+            if seed is not None:
+                self.command_deck.clear()
+            self.group, self.command = sample_turn(self.group, self.np_random, self.command_deck)
+        elif self.omni:
+            if seed is not None:
+                self.command_deck.clear()
+            self.group, self.command = sample_command(self.group, self.np_random, self.command_deck,
+                                                      self.cfg.omni_wz_max == LEGACY_WZ_MAX, self.slow_balance)
+        elif self.group not in RESET_GROUPS:
             raise ValueError(f'Unknown reset group: {self.group}')
         if self.stage in WALKING_STAGES:
             self._reset_w2_stance()
             self.swing_side = -1 if self.group == 'swing_right' else 1
+            if self.omni or self.micro_turn:
+                self.swing_side = int(opts['swing_side']) if 'swing_side' in opts else int(self.np_random.choice((-1, 1)))
             if self.group == 'train' and self.np_random.random() >= 0.5:
                 self.swing_side = -1
         else:
@@ -598,6 +624,8 @@ class V8StandEnv(gym.Env):
 
     def restore_start(self, info):
         self.group = info['group']
+        if self.omni or self.micro_turn:
+            self.command = info['command']
         self.push = info.get('push')
         self.swing_side = info.get('swing_side', 1)
         self.swing_unloaded = False
@@ -635,6 +663,11 @@ class V8StandEnv(gym.Env):
         self.best_recovery = None
         self.completed_steps = 0
         self.start_xy = self.data.qpos[:2].copy()
+        if self.micro_turn:
+            self.motion = TurnTracker(self.data.qpos, self.command)
+        elif self.omni:
+            tracker = BalanceTracker if self.slow_balance else MotionTracker
+            self.motion = tracker(self.data.qpos, self.command)
         self.cycle_x = self.start_xy[0]
         self.forward_cycles = 0
         self.cycle_start_steps = 0
@@ -679,7 +712,10 @@ class V8StandEnv(gym.Env):
 
     def _advance(self, target, action):
         previous_target = self.last_target.copy()
-        smooth = float(np.mean(np.square((target - previous_target) / self.action_range)))
+        squared_change = np.square((target - previous_target) / self.action_range)
+        if self.slow_balance:
+            squared_change[::3] *= 0.25
+        smooth = float(np.mean(squared_change))
         self.last_target = target.copy()
         self.last_action = action.copy()
         pushing = (self.push is not None and self.push['start_ms'] <= self.elapsed
@@ -728,7 +764,10 @@ class V8StandEnv(gym.Env):
                 if self.stage == 'W4.1':
                     # Keep driving during the final partial cycle beyond the last scored pair.
                     slots += 2
-                base = self.gait.action(self.elapsed, self.first_side, slots)
+                if self.omni and self.cfg.conditioned_gait:
+                    base = self.gait.conditioned_action(self.elapsed, self.first_side, slots, self.command[0])
+                else:
+                    base = self.gait.action(self.elapsed, self.first_side, slots)
             scale = self.cfg.w3_residual_scale if alternating else self.cfg.w2_residual_scale
             if self.stage in CONTINUOUS_STAGES:
                 scale = self.cfg.w4_residual_scale
@@ -742,6 +781,8 @@ class V8StandEnv(gym.Env):
         if self.free_stride:
             # The physical prior retains its original amplitude; only PPO gets the wider range.
             offset += base * GAIT_RANGE_RAD
+            if self.micro_turn and self.command[1]:
+                offset[1::3] += hip_bias(self.gait, self.elapsed, self.swing_side, self.command[1])
             prior_tau = self.tau_last.copy()
             prior_x = float(self.data.qpos[0])
         target = np.clip(Q_REF + offset, self.model.jnt_range[1:, 0],
@@ -873,6 +914,7 @@ class V8StandEnv(gym.Env):
         if self.free_stride:
             fallen = fallen or self.unsafe_stride
         success = newly_achieved = False
+        turn_bonus = 0.0
         recovered = recovery_timeout = False
         recovery_reward = 0.0
         return_gain = brake_gain = handoff_quality = 0.0
@@ -921,19 +963,42 @@ class V8StandEnv(gym.Env):
                 self.completed_steps += 1
                 recovery_reward += self.cfg.recovery_bonus
             success = recovered and self.completed_steps == self.step_goal
+        elif self.omni:
+            self.motion.advance(self.data.qpos, dt)
+            local = self.elapsed - self.gait.start_ms
+            cycle_ms = 2 * self.gait.step_ms
+            if local >= 0 and local % cycle_ms == 0:
+                if local and self.completed_steps - self.cycle_start_steps == 2 and not fallen:
+                    recovery_reward, aligned = self.motion.cycle_reward(cycle_ms / 1000)
+                    self.forward_cycles += int(aligned)
+                self.motion.mark_cycle()
+                self.cycle_start_steps = self.completed_steps
+            success = bool(not fallen and self.elapsed >= self.cfg.episode_ms
+                           and self.completed_steps >= self.step_goal and self.motion.reached(self.group))
         elif self.stage in CONTINUOUS_STAGES:
             # Compare like phases only. Displacement never affects the gait clock or observation.
+            if self.micro_turn:
+                self.motion.advance(self.data.qpos, dt)
+                if self.elapsed == self.cfg.episode_ms // 2:
+                    self.motion.half = self.motion.turn
             local = self.elapsed - self.gait.start_ms
             if local == 0:
                 self.cycle_x = self.data.qpos[0]
+                if self.micro_turn:
+                    self.motion.mark_cycle()
             elif local > 0 and local % (2 * self.gait.step_ms) == 0:
                 advance_mm = 1000.0 * (self.data.qpos[0] - self.cycle_x)
+                if self.micro_turn:
+                    advance_mm = 1000.0 * (self.motion.distance - self.motion.start_s)
+                    valid = self.completed_steps - self.cycle_start_steps == 2 and not fallen
+                    turn_bonus = self.motion.finish_pair(2*self.gait.step_ms / 1000., valid)
                 if self.completed_steps - self.cycle_start_steps == 2 and not fallen:
                     self.forward_cycles += int(advance_mm >= self.cfg.w4_cycle_min_mm)
                     if self.free_stride:
                         cycle_s = 2 * self.gait.step_ms / 1000.0
                         # Pay the larger stride bonus only after two verified alternating landings.
-                        stride_fraction = np.clip(advance_mm / (cycle_s * self.cfg.w5_speed_cap_mm_s), 0, 1)
+                        credited_mm = self.motion.rewarded_progress(advance_mm, cycle_s) if self.micro_turn else advance_mm
+                        stride_fraction = np.clip(credited_mm / (cycle_s * self.cfg.w5_speed_cap_mm_s), 0, 1)
                         recovery_reward = self.cfg.w5_cycle_weight * float(stride_fraction)
                     else:
                         recovery_reward = self.cfg.recovery_bonus * float(np.clip(advance_mm / 20.0, 0, 1))
@@ -945,9 +1010,14 @@ class V8StandEnv(gym.Env):
                 self.cycle_x = self.data.qpos[0]
             required_mm = (self.cfg.w5_min_speed_mm_s * self.cfg.episode_ms / 1000
                            if self.free_stride else self.cfg.w4_total_min_mm)
-            success = (not fallen and self.elapsed >= self.cfg.episode_ms
-                       and self.completed_steps >= self.step_goal and self.forward_cycles >= self.step_goal // 2
-                       and 1000.0 * (self.data.qpos[0] - self.start_xy[0]) >= required_mm)
+            distance = self.motion.distance if self.micro_turn else self.data.qpos[0] - self.start_xy[0]
+            completed_walk = (not fallen and self.elapsed >= self.cfg.episode_ms
+                              and self.completed_steps >= self.step_goal and 1000.0 * distance >= required_mm)
+            success = completed_walk and self.forward_cycles >= self.step_goal // 2
+            if self.micro_turn:
+                # Preserve W5.0 terminal reward independently of the additional heading gate.
+                walk_bonus = success
+                success = bool(completed_walk and self.motion.heading_ok())
         elif alternating:
             success = not fallen and self.elapsed >= self.cfg.episode_ms and self.completed_steps == W3_STEPS
         else:
@@ -983,14 +1053,31 @@ class V8StandEnv(gym.Env):
         if self.free_stride:
             # Signed, bounded progress; forward/backward sway cannot earn repeated positive credit.
             terms = dict.fromkeys(terms, 0.0)
-            speed = (self.data.qpos[0] - prior_x) * 1000 / dt
-            excess_spin = max(0.0, np.linalg.norm(self.gyro[:2]) - self.cfg.w2_spin_band_rad_s)
+            if self.omni:
+                advance_reward = self.motion.dense_reward(dt)
+            else:
+                speed = (self.motion.rewarded_progress(1000 * self.motion.v) if self.micro_turn
+                         else (self.data.qpos[0] - prior_x) * 1000 / dt)
+                advance_reward = self.cfg.w5_speed_weight * dt * float(np.clip(speed / self.cfg.w5_speed_cap_mm_s, -1, 1))
+            excess_spin = (max(0.0, np.linalg.norm(self.gyro) - 2.5) if self.omni else
+                           max(0.0, np.linalg.norm(self.gyro[:2]) - self.cfg.w2_spin_band_rad_s))
             terms.update(survival=dt if not fallen else 0.0,
-                         advance=0.0 if fallen else self.cfg.w5_speed_weight * dt * float(np.clip(speed / self.cfg.w5_speed_cap_mm_s, -1, 1)),
+                         advance=0.0 if fallen else advance_reward,
                          lift=self.cfg.w_lift * dt * lift_score,
                          spin_penalty=-0.1 * dt * excess_spin**2,
                          smooth_penalty=-self.cfg.w5_smooth_scale * self.cfg.w_smooth * smooth,
                          torque_penalty=-self.cfg.w_torque * dt * float(np.mean(((self.tau_last - prior_tau) / self.torque_limit)**2)))
+            if self.slow_balance:
+                roll = abs(np.degrees(np.arctan2(up[1], up[2])))
+                roll_excess = max(0.0, roll - 10.0) / 10.0
+                spin_excess = max(0.0, float(np.linalg.norm(self.gyro)) - 2.0)
+                # Reward load transfer to the stance leg, then match COM on landing.
+                # These forces are simulator supervision only; the policy receives no contacts.
+                load_match = max(0.0, 1.0 - shift_error) if total_force >= self.cfg.foot_force_min_n else 0.0
+                terms.update(survival=8.0 * dt if not fallen else 0.0,
+                             shift=1.5 * dt * load_match if not fallen else 0.0,
+                             roll_penalty=-dt * 2.0 * roll_excess**2,
+                             spin_penalty=-dt * 0.5 * spin_excess**2)
         elif self.stage in CONTINUOUS_STAGES and self.cfg.w4_margin_focus:
             # Penalize sustained excursions outside the normal gait band, not natural sway.
             excess = max(0.0, tilt - self.cfg.w2_tilt_band_deg)
@@ -1015,8 +1102,9 @@ class V8StandEnv(gym.Env):
             # The policy cannot influence takeoff, clearance or touchdown.
             terms = dict.fromkeys(terms, 0.0)
             milestone_bonus = 0.0
-        reward = float(sum(terms.values())) + milestone_bonus + recovery_reward
-        if (newly_achieved if self.stage in ('W1', 'W2') else success):
+        reward = float(sum(terms.values())) + milestone_bonus + recovery_reward + turn_bonus
+        terminal_bonus = walk_bonus if self.micro_turn else success
+        if (newly_achieved if self.stage in ('W1', 'W2') else terminal_bonus):
             reward += self.cfg.success_bonus
         if fallen:
             reward -= self.cfg.fall_penalty
@@ -1116,6 +1204,13 @@ class V8StandEnv(gym.Env):
             'peak_joint_speed': float(self.peak_spin),
             **{f'rew_{key}': value for key, value in terms.items()},
         }
+        if self.micro_turn:
+            info.update(yaw_first_deg=float(np.degrees(self.motion.half)),
+                        yaw_second_deg=float(np.degrees(self.motion.turn - self.motion.half)),
+                        both_halves=bool(self.motion.consistent()), turn_bonus=self.motion.bonus)
+        if self.omni or self.micro_turn:
+            info.update(command=self.command, ds_fwd_mm=1000 * self.motion.distance,
+                        delta_yaw_deg=float(np.degrees(self.motion.turn)))
         if self.capture:
             info['frame'] = (start, self.data.qpos.copy(), target.copy(), self.tau_last.copy(),
                              self.elapsed, reward)

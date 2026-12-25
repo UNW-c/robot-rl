@@ -1,5 +1,8 @@
 from dataclasses import asdict, dataclass, field
 
+from .omni import COMMANDS, SLOW_COMMANDS
+from .micro_turn import COMMANDS as TURN_COMMANDS
+
 
 @dataclass(frozen=True)
 class StageSpec:
@@ -20,8 +23,11 @@ class StageSpec:
     exploration_std: float = 0.2
 
 
-CONTINUOUS_STAGES = ('W4', 'W4.1', 'W5.0')
-STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3', *CONTINUOUS_STAGES)
+OMNI_STAGES = ('W5.1', 'W5.1a')
+CONTINUOUS_STAGES = ('W4', 'W4.1', 'W5.0', 'W5.2a', *OMNI_STAGES)
+TURN_ORDER = ('W5.2a',)
+STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3', 'W4', 'W4.1', 'W5.0', 'W5.1')
+SLOW_ORDER = ('W5.1a',)
 BALANCE_ORDER = ('B1', 'B2')
 FUSION_ORDER = ('B3.1', 'B3.2')
 REQUIRED_STREAK = 3
@@ -36,6 +42,21 @@ W2_GROUPS = ('swing_left', 'swing_right')
 RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
                 *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
 STAGES = {
+    'W5.2a': StageSpec(
+        stage='W5.2a', name='W5.2a 稳走微弯', threshold=0.90, groups=tuple(TURN_COMMANDS),
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=30, exploration_std=0.015,
+    ),
+    'W5.1a': StageSpec(
+        stage='W5.1a', name='W5.1a 慢速四向平衡', threshold=0.90, groups=tuple(SLOW_COMMANDS),
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=30, exploration_std=0.07,
+    ),
+    'W5.1': StageSpec(
+        stage='W5.1', name='W5.1 四向指令行走', threshold=0.90, groups=tuple(COMMANDS),
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=30, exploration_std=0.08,
+    ),
     'W5.0': StageSpec(
         stage='W5.0', name='W5.0 自由姿态大步幅直走', threshold=0.90, groups=W2_GROUPS,
         reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
@@ -157,7 +178,7 @@ class Progress:
 
     @property
     def next_stage(self):
-        order = next(seq for seq in (BALANCE_ORDER, FUSION_ORDER, STAGE_ORDER) if self.stage in seq)
+        order = next(seq for seq in (BALANCE_ORDER, FUSION_ORDER, STAGE_ORDER, SLOW_ORDER, TURN_ORDER) if self.stage in seq)
         index = order.index(self.stage)
         if index + 1 >= len(order):
             return None
