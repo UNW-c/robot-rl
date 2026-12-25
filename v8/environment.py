@@ -10,7 +10,7 @@ import mujoco as mj
 import numpy as np
 
 from .bird_gait import BirdGait
-from .curriculum import BALANCE_ORDER, PUSH_DIRECTIONS, RESET_GROUPS, STAGES
+from .curriculum import BALANCE_ORDER, CONTINUOUS_STAGES, PUSH_DIRECTIONS, RESET_GROUPS, STAGES
 
 
 MODEL_DIR = Path(__file__).resolve().parents[1] / 'models/v8_bird_r2'
@@ -27,7 +27,7 @@ W2_SETTLE_MS = 200
 W2_RESET_ATTEMPTS = 10
 W3_STEPS = 12
 RECOVERY_STAGES = ('W3.0', 'W3.1')
-ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3', 'W4')
+ALTERNATING_STAGES = (*RECOVERY_STAGES, 'W3', *CONTINUOUS_STAGES)
 WALKING_STAGES = ('W2', *ALTERNATING_STAGES)
 
 JOINTS = tuple(MOTOR_DATA['joints'])
@@ -117,6 +117,8 @@ class Settings:
     w4_residual_scale: float = 0.30
     w4_cycle_min_mm: float = 5.0
     w4_total_min_mm: float = 60.0
+    w4_margin_focus: bool = False
+    mirror_symmetry: bool = False
     recovery_timeout_ms: int = 400
     w31_landing_only: bool = True
     active_recovery: bool = False
@@ -147,6 +149,10 @@ class Settings:
         for key in ('kp', 'kd', 'action_range_deg'):
             if key in config:
                 config[key] = tuple(config[key])
+        config.pop('w41_lateral_scale_mm', None)
+        config.pop('w41_lateral_weight', None)
+        config.pop('w41_gyro_z_scale_rad_s', None)
+        config.pop('w41_gyro_z_weight', None)
         return cls(**config)
 
 
@@ -212,6 +218,10 @@ class V8StandEnv(gym.Env):
             if self.gated:
                 if cfg.period_ms != 10 or cfg.recovery_timeout_ms < 0 or cfg.recovery_timeout_ms % 10:
                     raise ValueError('Recovery requires 10 ms ticks and an aligned timeout')
+            elif stage == 'W4.1':
+                if cfg.period_ms != 10 or cfg.episode_ms not in (20000, 60000):
+                    raise ValueError('W4.1 needs a 20 s or 60 s horizon at 100 Hz')
+                self.step_goal = 2 * ((cfg.episode_ms - self.gait.start_ms) // (2 * self.gait.step_ms))
             elif cfg.episode_ms != self.gait.start_ms + W3_STEPS * self.gait.step_ms or cfg.period_ms != 10:
                 raise ValueError('W3 requires a full 12-step episode at 100 Hz')
             if not 0 <= cfg.w3_residual_scale <= 1:
@@ -368,7 +378,18 @@ class V8StandEnv(gym.Env):
                 local = min(local, self.gait.step_ms)
             angle = 2 * np.pi * local / self.gait.step_ms
             features.append(np.array([sin(angle), cos(angle)]))
-        return np.concatenate(features).astype(np.float32)
+        obs = np.concatenate(features).astype(np.float32)
+        if self._mirror_swing():
+            # Reflect up as a vector and gyro as an axial vector. Opposed hip axes
+            # already encode the sign change, so joint triples only swap sides.
+            obs[[1, 3, 5]] *= -1
+            for start in (6, 12, 18):
+                obs[start:start + 6] = np.roll(obs[start:start + 6], 3)
+            obs[24] = 1.0
+        return obs
+
+    def _mirror_swing(self):
+        return self.cfg.mirror_symmetry and self.swing_side < 0 and self.stage in ALTERNATING_STAGES
 
     def _reset_pose(self, group, rng):
         spec = STAGES[self.stage]
@@ -653,6 +674,9 @@ class V8StandEnv(gym.Env):
         if command.shape != (6,) or not np.isfinite(command).all():
             raise ValueError('Expected six finite normalized target angles')
         command = np.clip(command, -1.0, 1.0)
+        if self._mirror_swing():
+            # Restore physical joint order before adding the already sided gait.
+            command = np.roll(command, 3)
         alternating = self.stage in ALTERNATING_STAGES
         walking = self.stage in WALKING_STAGES
         guided = self.landing_only and not self.recontacted and not balance_override
@@ -662,9 +686,13 @@ class V8StandEnv(gym.Env):
                 tick = self.gait.start_ms + self.elapsed - self.step_start_ms
                 base = self.gait.action(tick, self.swing_side, 1)
             else:
-                base = self.gait.action(self.elapsed, self.first_side, W3_STEPS if alternating else 1)
+                slots = self.step_goal if alternating else 1
+                if self.stage == 'W4.1':
+                    # Keep driving during the final partial cycle beyond the last scored pair.
+                    slots += 2
+                base = self.gait.action(self.elapsed, self.first_side, slots)
             scale = self.cfg.w3_residual_scale if alternating else self.cfg.w2_residual_scale
-            if self.stage == 'W4':
+            if self.stage in CONTINUOUS_STAGES:
                 scale = self.cfg.w4_residual_scale
             # Keep the live velocity and servo history across each handoff.
             command = base if guided else np.clip(base + scale * command, -1.0, 1.0)
@@ -840,7 +868,7 @@ class V8StandEnv(gym.Env):
                 self.completed_steps += 1
                 recovery_reward += self.cfg.recovery_bonus
             success = recovered and self.completed_steps == self.step_goal
-        elif self.stage == 'W4':
+        elif self.stage in CONTINUOUS_STAGES:
             # Compare like phases only. Displacement never affects the gait clock or observation.
             local = self.elapsed - self.gait.start_ms
             if local == 0:
@@ -850,6 +878,10 @@ class V8StandEnv(gym.Env):
                 if self.completed_steps - self.cycle_start_steps == 2 and not fallen:
                     self.forward_cycles += int(advance_mm >= self.cfg.w4_cycle_min_mm)
                     recovery_reward = self.cfg.recovery_bonus * float(np.clip(advance_mm / 20.0, 0, 1))
+                    if self.cfg.w4_margin_focus:
+                        # Saturate near the required average so one long stride cannot offset a short one.
+                        target_mm = self.cfg.w4_total_min_mm / (self.step_goal // 2)
+                        recovery_reward += 0.5 * float(np.clip(advance_mm / target_mm, 0, 1))
                 self.cycle_start_steps = self.completed_steps
                 self.cycle_x = self.data.qpos[0]
             success = (not fallen and self.elapsed >= self.cfg.episode_ms
@@ -887,6 +919,10 @@ class V8StandEnv(gym.Env):
             'smooth_penalty': -self.cfg.w_smooth * smooth,
         }
         milestone_bonus = 0.0
+        if self.stage in CONTINUOUS_STAGES and self.cfg.w4_margin_focus:
+            # Penalize sustained excursions outside the normal gait band, not natural sway.
+            excess = max(0.0, tilt - self.cfg.w2_tilt_band_deg)
+            terms['tilt_margin'] = -dt * (excess / self.cfg.upright_sigma_deg) ** 2
         if walking:
             if self.swing_unloaded and 'unload' not in self.milestones:
                 self.milestones.add('unload')
@@ -936,7 +972,7 @@ class V8StandEnv(gym.Env):
         elif recovery_timeout:
             outcome = 'Unstable' if recovering else 'Missed step'
         elif self.elapsed >= self.cfg.episode_ms:
-            if self.stage == 'W4' and self.completed_steps >= self.step_goal:
+            if self.stage in CONTINUOUS_STAGES and self.completed_steps >= self.step_goal:
                 outcome = 'Progress short'
             elif alternating:
                 outcome = 'Missed step'
@@ -1022,7 +1058,7 @@ class V8StandEnv(gym.Env):
             truncated = (self.elapsed >= self.cfg.episode_ms) and not terminated
         if recovered and not success:
             self._next_foot()
-        elif (self.stage in ('W3', 'W4') and self.gait.start_ms < self.elapsed < self.cfg.episode_ms
+        elif (self.stage in ('W3', *CONTINUOUS_STAGES) and self.gait.start_ms < self.elapsed < self.cfg.episode_ms
                 and (self.elapsed - self.gait.start_ms) % self.gait.step_ms == 0):
             self._next_foot()
         return self._observe(), float(reward), terminated, truncated, info

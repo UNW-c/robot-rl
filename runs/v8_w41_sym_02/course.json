@@ -1,0 +1,183 @@
+{
+  "stage": "W4.1",
+  "stage_name": "W4.1 \u957f\u65f6\u8fde\u7eed\u76f4\u8d70",
+  "phase": "complete",
+  "threshold": 0.9,
+  "groups": [
+    "swing_left",
+    "swing_right"
+  ],
+  "streak": 0,
+  "required_streak": 3,
+  "checks": 9,
+  "passed_stages": [
+    "W4.1"
+  ],
+  "complete": true,
+  "awaiting_review": true,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 245760,
+  "target_steps": 245760,
+  "best": {
+    "stage": "W4.1",
+    "steps": 131072,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "score": 1.0
+  },
+  "bests": {
+    "W4.1": {
+      "stage": "W4.1",
+      "steps": 131072,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 6,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "swing_left": 0.5,
+        "swing_right": 0.3333333333333333
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 2,
+      "rates": {
+        "swing_left": 0.8333333333333334,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 3,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 1,
+      "checks": 4,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 1.0
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.6666666666666666,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 5,
+      "rates": {
+        "swing_left": 0.6666666666666666,
+        "swing_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.6666666666666666,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 6,
+      "rates": {
+        "swing_left": 0.6666666666666666,
+        "swing_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 7,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "eval",
+      "score": 0.8333333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 8,
+      "rates": {
+        "swing_left": 1.0,
+        "swing_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W4.1",
+      "kind": "gate",
+      "score": 0.95,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 0,
+      "checks": 9,
+      "rates": {
+        "swing_left": 0.95,
+        "swing_right": 0.95
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W4.1",
+    "steps": 131072,
+    "rates": {
+      "swing_left": 0.95,
+      "swing_right": 0.95
+    },
+    "min_rate": 0.95,
+    "mean_rate": 0.95,
+    "trials": 20,
+    "training_streak": 0,
+    "checkpoint": "best_W4.1.zip",
+    "eligible": false,
+    "passed": true
+  },
+  "global_seed": 757
+}

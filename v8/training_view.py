@@ -232,8 +232,13 @@ class TrainingView(Playback):
         mj.mj_forward(self.model, self.data)
         self.window = mujoco.viewer.launch_passive(
             self.model, self.data, key_callback=self._key, show_left_ui=False, show_right_ui=False)
+        track_body = mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_BODY, f'Torso{count // 2}')
         with self.window.lock():
-            self.window.cam.lookat[:] = (0.0, 0.0, 0.12)
+            if track_body >= 0:
+                self.window.cam.type = mj.mjtCamera.mjCAMERA_TRACKING
+                self.window.cam.trackbodyid = track_body
+            else:
+                self.window.cam.lookat[:] = (0.0, 0.0, 0.12)
             self.window.cam.distance = 0.64 + 0.42 * (count - 1)
             self.window.cam.azimuth = 140
             self.window.cam.elevation = -15

@@ -1,0 +1,33 @@
+{
+  "stage": "W4.1",
+  "name": "W4.1 \u957f\u65f6\u8fde\u7eed\u76f4\u8d70",
+  "passed_steps": 131072,
+  "gate": {
+    "stage": "W4.1",
+    "steps": 131072,
+    "rates": {
+      "swing_left": 0.95,
+      "swing_right": 0.95
+    },
+    "min_rate": 0.95,
+    "mean_rate": 0.95,
+    "trials": 20,
+    "training_streak": 0,
+    "checkpoint": "best_W4.1.zip",
+    "eligible": false,
+    "passed": true
+  },
+  "best": {
+    "stage": "W4.1",
+    "steps": 131072,
+    "rates": {
+      "swing_left": 1.0,
+      "swing_right": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "score": 1.0
+  },
+  "next_stage": null
+}

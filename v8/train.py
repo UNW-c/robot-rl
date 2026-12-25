@@ -20,7 +20,7 @@ from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
 from .bird_gait import BirdGait
-from .curriculum import FUSION_ORDER, REQUIRED_STREAK, STAGES, Progress
+from .curriculum import CONTINUOUS_STAGES, FUSION_ORDER, REQUIRED_STREAK, STAGES, Progress
 from .environment import Settings, V8StandEnv
 
 
@@ -88,13 +88,13 @@ def make_env(cfg, capture, stage):
 def _new_policy(args, monitor, batch):
     return PPO('MlpPolicy', monitor, n_steps=args.rollout,
                batch_size=min(128, batch), n_epochs=6, gamma=0.99, gae_lambda=0.96,
-               learning_rate=args.learning_rate, clip_range=args.clip_range,
+               learning_rate=args.learning_rate, clip_range=args.clip_range, target_kl=args.target_kl,
                ent_coef=0.001, seed=args.seed, device='cpu')
 
 
 def _load_policy(path, monitor, args, batch, allow_expand):
     loaded = PPO.load(path, device='cpu')
-    if args.b32_recovery_focus:
+    if args.b32_recovery_focus or (args.stage in CONTINUOUS_STAGES and args.init):
         # New optimizer and schedules; keep the checkpoint actor and critic weights.
         policy = _new_policy(args, monitor, batch)
         source = loaded.policy.state_dict()
@@ -106,6 +106,11 @@ def _load_policy(path, monitor, args, batch, allow_expand):
                 source[key] = expanded
             log.info('Inherited gate; six zero-initialized recovery outputs, scale=%.3f', args.b32_residual_scale)
         policy.policy.load_state_dict(source, strict=True)
+        if args.stage in CONTINUOUS_STAGES:
+            if not all(torch.equal(value, source[key]) for key, value in policy.policy.state_dict().items()):
+                raise RuntimeError('W4 actor/critic transfer failed')
+            log.info('Inherited W4 actor and critic, action head norm=%.6f',
+                     policy.policy.action_net.weight.detach().norm().item())
         log.info('Initialized from %s; lr=%g clip=%g', path, policy.learning_rate, policy.clip_range(1.0))
         return policy
     if loaded.observation_space.shape == monitor.observation_space.shape:
@@ -185,7 +190,7 @@ def _episode(policy, env, seed, group):
            if env.landing_only and env.cfg.active_recovery else {}),
         'held_ms': info['held_ms'],
         'completed_steps': info['completed_steps'],
-        **({'forward_cycles': info['forward_cycles']} if env.stage == 'W4' else {}),
+        **({'forward_cycles': info['forward_cycles']} if env.stage in CONTINUOUS_STAGES else {}),
         'dx_mm': info['dx_mm'],
         'dy_mm': info['dy_mm'],
         'outcome': info['outcome'],
@@ -213,7 +218,7 @@ def _episode(policy, env, seed, group):
 def evaluate(policy, cfg, stage, steps, trials, seed, path, include_baseline=True):
     spec = STAGES[stage]
     env = make_env(cfg, False, stage) if stage in FUSION_ORDER else V8StandEnv(cfg, stage=stage)
-    if stage in ('B3.2', 'W4'):
+    if stage in ('B3.2', *CONTINUOUS_STAGES):
         include_baseline = False
     rows = []
     rates = {}
@@ -303,6 +308,7 @@ def train(args):
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         os.environ[name] = '1'
     cfg = Settings(torque_mode=args.torque_mode or 'rated', w2_residual_scale=args.w2_residual_scale,
+                   mirror_symmetry=args.mirror_symmetry,
                    active_recovery=args.active_recovery or args.stage in FUSION_ORDER,
                    fusion_walk=args.fusion_walk, fusion_balance=args.fusion_balance,
                    b32_recovery_focus=args.b32_recovery_focus, b32_residual_scale=args.b32_residual_scale)
@@ -360,7 +366,13 @@ def train(args):
         for path in (cfg.fusion_walk, cfg.fusion_balance):
             if not Path(path).is_file():
                 raise FileNotFoundError(f'Missing frozen controller: {path}')
-    if stage == 'W4' and cfg.torque_mode != 'bm50-peak':
+    if stage == 'W4' and args.init:
+        cfg = replace(cfg, w4_margin_focus=True)
+    if stage == 'W4.1':
+        if checkpoint is None:
+            raise ValueError('W4.1 requires a trained W4 checkpoint')
+        cfg = replace(cfg, episode_ms=20000, w4_total_min_mm=240.0, w4_margin_focus=True)
+    if stage in CONTINUOUS_STAGES and cfg.torque_mode != 'bm50-peak':
         raise ValueError('W4 requires bm50-peak')
     args.out.mkdir(parents=True, exist_ok=False)
     logging.getLogger().addHandler(logging.FileHandler(args.out / 'training.log', encoding='utf-8'))
@@ -432,7 +444,7 @@ def train(args):
                 view.set_eval(result)
             score, eligible = progress.record(result['rates'])
             result['score'] = score
-            if best is None or (score, result['mean_rate']) > (best.get('score', -1), best.get('mean_rate', -1)):
+            if best is None or (score, result['mean_rate']) >= (best.get('score', -1), best.get('mean_rate', -1)):
                 best = dict(result)
                 _save(policy, args.out, 'best.zip')
                 _save(policy, args.out, f'best_{progress.stage}.zip')
@@ -443,16 +455,21 @@ def train(args):
             (args.out / 'course.json').write_text(
                 json.dumps(_course_document(progress, args, policy, target, best, best_by_stage, 'training'),
                            indent=2), encoding='utf-8')
-            if args.b32_recovery_focus or stage == 'W4':
+            if args.b32_recovery_focus or stage in CONTINUOUS_STAGES:
                 # Keep the last policy for resumption, but evaluate exactly one selected snapshot.
-                if steps < target:
+                if steps < target and not (stage == 'W4' and eligible):
                     continue
                 selected = args.out / f'best_{stage}.zip'
                 log.info('Final evaluation: %s at %d steps, streak=%d', selected, best['steps'], progress.streak)
                 final_eval = evaluate(PPO.load(selected, device='cpu'), cfg, stage, best['steps'],
                                       args.final_trials, args.seed + 90000 + progress.checks * 100000,
                                       args.out / 'evaluation_final.csv', include_baseline=False)
-                passed = eligible and progress.confirm(final_eval['rates'])[0]
+                # W4.1 uses the independent bilateral gate; keep the observed training streak intact.
+                observed_streak = progress.streak
+                passed = (eligible or stage == 'W4.1') and progress.confirm(final_eval['rates'])[0]
+                if stage == 'W4.1':
+                    progress.streak = observed_streak
+                    final_eval['training_streak'] = observed_streak
                 final_eval.update(checkpoint=selected.name, eligible=eligible, passed=passed)
                 if passed:
                     shutil.copyfile(selected, args.out / f'stage_{stage}.zip')
@@ -471,7 +488,7 @@ def train(args):
                 passed, gate_score = progress.confirm(gate['rates'])
                 gate['score'] = gate_score
                 gate['passed'] = passed
-                if best is None or (gate_score, gate['mean_rate']) > (best.get('score', -1), best.get('mean_rate', -1)):
+                if best is None or (gate_score, gate['mean_rate']) >= (best.get('score', -1), best.get('mean_rate', -1)):
                     best = dict(gate)
                     _save(policy, args.out, 'best.zip')
                     _save(policy, args.out, f'best_{progress.stage}.zip')
@@ -572,6 +589,8 @@ def main():
     parser.add_argument('--b32-residual-scale', type=float, default=0.0)
     parser.add_argument('--learning-rate', type=float, default=3e-4)
     parser.add_argument('--clip-range', type=float, default=0.2)
+    parser.add_argument('--target-kl', type=float, default=None, help='PPO early-stop target per update')
+    parser.add_argument('--mirror-symmetry', action='store_true', help='Canonical left-swing policy frame for W4/W4.1')
     parser.add_argument('--fusion-walk', default='')
     parser.add_argument('--fusion-balance', default='')
     parser.add_argument('--active-recovery', action='store_true',
@@ -598,6 +617,8 @@ def main():
     parser.add_argument('--out', type=Path,
                         default=Path('runs') / datetime.now().strftime('v8_%Y%m%d_%H%M%S'))
     args = parser.parse_args()
+    if args.mirror_symmetry and (args.resume or args.stage not in CONTINUOUS_STAGES):
+        parser.error('Use --mirror-symmetry for new W4/W4.1 runs; --resume restores the saved setting')
     if args.b32_residual_scale and (not args.b32_recovery_focus or not 0 < args.b32_residual_scale <= 0.05):
         parser.error('Use --b32-residual-scale in (0, 0.05] with --b32-recovery-focus')
     if args.b32_recovery_focus and (args.stage != 'B3.2' or not args.init or args.resume):
