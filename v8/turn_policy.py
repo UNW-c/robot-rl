@@ -5,6 +5,7 @@ from stable_baselines3.common.policies import ActorCriticPolicy
 
 from .micro_turn import TURN_RATE
 from .omni import WZ_MAX
+from .backward import TABLE_SHAPE, prior_degrees
 
 
 class SteeringActor(nn.Module):
@@ -23,6 +24,9 @@ class SteeringActor(nn.Module):
 
 
 class MicroTurnPolicy(ActorCriticPolicy):
+    def _actor(self):
+        return SteeringActor(self.trim_limit)
+
     def __init__(self, *args, trim_limit=0.02, **kwargs):
         # Round 1 archives omit this key; new PPO archives persist it in policy_kwargs.
         self.trim_limit = trim_limit
@@ -37,7 +41,7 @@ class MicroTurnPolicy(ActorCriticPolicy):
         # Empty pi extractor passes the observation to SteeringActor for both predict and evaluate_actions.
         self.net_arch = dict(pi=[], vf=[64, 64])
         super()._build(lr_schedule)
-        self.action_net = SteeringActor(self.trim_limit)
+        self.action_net = self._actor()
         self.optimizer = self.optimizer_class((p for p in self.parameters() if p.requires_grad),
                                               lr=lr_schedule(1), **self.optimizer_kwargs)
 
@@ -60,3 +64,46 @@ class MicroTurnPolicy(ActorCriticPolicy):
         self.mlp_extractor.value_net.load_state_dict(vf, strict=True)
         self.value_net.load_state_dict(source.value_net.state_dict(), strict=True)
         self.log_std.copy_(source.log_std)
+
+
+class BackActor(SteeringActor):
+    def __init__(self, trim_limit, back_trim_limit):
+        super().__init__(trim_limit)
+        self.trim.requires_grad_(False)
+        self.back_trim_limit = back_trim_limit
+        self.back = nn.Sequential(nn.Linear(30, 32), nn.Tanh(), nn.Linear(32, 32), nn.Tanh(), nn.Linear(32, 6))
+        nn.init.zeros_(self.back[-1].weight)
+        nn.init.zeros_(self.back[-1].bias)
+        # The physical prior is applied by the controller, never by both controller and actor.
+        self.register_buffer('prior_deg', torch.zeros(TABLE_SHAPE, dtype=torch.float64))
+
+    def forward(self, obs):
+        old = super().forward(obs)
+        r = ((0.625 - obs[:, 28:29]) / 0.625).clamp(0., 1.)
+        gate = r.square() * (3. - 2. * r)
+        return old + gate * (self.back_trim_limit * torch.tanh(self.back(obs) / 0.1))
+
+
+class BackPolicy(MicroTurnPolicy):
+    def __init__(self, *args, back_trim_limit=0.04, **kwargs):
+        self.back_trim_limit = back_trim_limit
+        super().__init__(*args, **kwargs)
+
+    def _actor(self):
+        self.log_std.requires_grad_(False)
+        return BackActor(self.trim_limit, self.back_trim_limit)
+
+    def _get_constructor_parameters(self):
+        return dict(super()._get_constructor_parameters(), back_trim_limit=self.back_trim_limit)
+
+    @torch.no_grad()
+    def inherit(self, source):
+        if not isinstance(source, MicroTurnPolicy) or source.trim_limit != self.trim_limit:
+            raise ValueError('W5.3a requires a steering policy with matching trim limit')
+        if isinstance(source, BackPolicy):
+            self.load_state_dict(source.state_dict(), strict=True)
+            return
+        state = self.state_dict()
+        state.update(source.state_dict())
+        self.load_state_dict(state, strict=True)
+        self.action_net.prior_deg.copy_(torch.tensor(prior_degrees(), dtype=torch.float64))

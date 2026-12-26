@@ -1,0 +1,120 @@
+{
+  "stage": "W5.3a",
+  "stage_name": "W5.3a \u6807\u51c6\u7a33\u9000",
+  "phase": "complete",
+  "threshold": 0.9,
+  "groups": [
+    "straight",
+    "backward"
+  ],
+  "streak": 2,
+  "required_streak": 3,
+  "checks": 3,
+  "passed_stages": [
+    "W5.3a"
+  ],
+  "complete": true,
+  "awaiting_review": true,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 131072,
+  "target_steps": 131072,
+  "best": {
+    "stage": "W5.3a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "backward": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "survival": 1.0,
+    "back_halves": 1.0,
+    "back_error_mm": 4.356131343093348,
+    "back_abs_yaw": 4.685706665558265,
+    "tracking_score": 0.9147206611105432,
+    "score": 1.0
+  },
+  "bests": {
+    "W5.3a": {
+      "stage": "W5.3a",
+      "steps": 65536,
+      "rates": {
+        "straight": 1.0,
+        "backward": 1.0
+      },
+      "min_rate": 1.0,
+      "mean_rate": 1.0,
+      "trials": 6,
+      "survival": 1.0,
+      "back_halves": 1.0,
+      "back_error_mm": 4.356131343093348,
+      "back_abs_yaw": 4.685706665558265,
+      "tracking_score": 0.9147206611105432,
+      "score": 1.0
+    }
+  },
+  "history": [
+    {
+      "stage": "W5.3a",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 1,
+      "checks": 1,
+      "rates": {
+        "straight": 1.0,
+        "backward": 1.0
+      }
+    },
+    {
+      "stage": "W5.3a",
+      "kind": "eval",
+      "score": 1.0,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 2,
+      "checks": 2,
+      "rates": {
+        "straight": 1.0,
+        "backward": 1.0
+      }
+    },
+    {
+      "stage": "W5.3a",
+      "kind": "gate",
+      "score": 0.9166666666666666,
+      "threshold": 0.9,
+      "passed": true,
+      "streak": 2,
+      "checks": 3,
+      "rates": {
+        "straight": 1.0,
+        "backward": 0.9166666666666666
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W5.3a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "backward": 0.9166666666666666
+    },
+    "min_rate": 0.9166666666666666,
+    "mean_rate": 0.9583333333333333,
+    "trials": 12,
+    "survival": 0.9583333333333334,
+    "back_halves": 0.9166666666666666,
+    "back_error_mm": 9.569996362048238,
+    "back_abs_yaw": 9.172335267000575,
+    "tracking_score": 0.8579097338140523,
+    "training_streak": 2,
+    "checkpoint": "best_W5.3a.zip",
+    "eligible": false,
+    "passed": true
+  },
+  "global_seed": 2057
+}

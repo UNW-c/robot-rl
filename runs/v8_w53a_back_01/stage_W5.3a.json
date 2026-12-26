@@ -1,0 +1,43 @@
+{
+  "stage": "W5.3a",
+  "name": "W5.3a \u6807\u51c6\u7a33\u9000",
+  "passed_steps": 65536,
+  "gate": {
+    "stage": "W5.3a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "backward": 0.9166666666666666
+    },
+    "min_rate": 0.9166666666666666,
+    "mean_rate": 0.9583333333333333,
+    "trials": 12,
+    "survival": 0.9583333333333334,
+    "back_halves": 0.9166666666666666,
+    "back_error_mm": 9.569996362048238,
+    "back_abs_yaw": 9.172335267000575,
+    "tracking_score": 0.8579097338140523,
+    "training_streak": 2,
+    "checkpoint": "best_W5.3a.zip",
+    "eligible": false,
+    "passed": true
+  },
+  "best": {
+    "stage": "W5.3a",
+    "steps": 65536,
+    "rates": {
+      "straight": 1.0,
+      "backward": 1.0
+    },
+    "min_rate": 1.0,
+    "mean_rate": 1.0,
+    "trials": 6,
+    "survival": 1.0,
+    "back_halves": 1.0,
+    "back_error_mm": 4.356131343093348,
+    "back_abs_yaw": 4.685706665558265,
+    "tracking_score": 0.9147206611105432,
+    "score": 1.0
+  },
+  "next_stage": null
+}

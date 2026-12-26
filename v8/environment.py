@@ -11,6 +11,8 @@ import numpy as np
 
 from .bird_gait import BirdGait
 from .micro_turn import MediumTurnTracker, TurnTracker, hip_bias, sample_turn
+from .switch_turn import HORIZON_MS, SwitchTracker, sequence
+from .backward import BackTracker, apply_prior, prior_degrees, sample_back
 from .omni import LEGACY_WZ_MAX, VX_MAX, WZ_MAX, BalanceTracker, MotionTracker, sample_command
 from .curriculum import OMNI_STAGES, TURN_ORDER
 from .curriculum import BALANCE_ORDER, CONTINUOUS_STAGES, PUSH_DIRECTIONS, RESET_GROUPS, STAGES
@@ -227,7 +229,13 @@ class V8StandEnv(gym.Env):
         self.slow_balance = stage == 'W5.1a'
         self.command_deck = []
         self.micro_turn = stage in TURN_ORDER
-        self.medium_turn = stage == 'W5.2b'
+        self.back_stride = stage == 'W5.3a'
+        if self.back_stride:
+            self.back_table = None  # Evaluation binds the archive's copy before the first reset.
+        self.switch_turn = stage == 'W5.2c'
+        self.medium_turn = stage == 'W5.2b' or self.switch_turn
+        if self.switch_turn and cfg.episode_ms != HORIZON_MS:
+            raise ValueError('W5.2c requires 20 s episodes')
         self.free_stride = stage == 'W5.0' or self.omni or self.micro_turn
         self.balance_source = None
         self.gait = None
@@ -572,10 +580,15 @@ class V8StandEnv(gym.Env):
         self.group = str(opts.get('group', 'train'))
         if self.stage in BALANCE_ORDER:
             return self._reset_balance(seed)
-        if self.micro_turn:
+        if self.switch_turn:
+            self.plan = sequence(self.group, self.np_random, opts.get('trial', 0))
+        elif self.micro_turn:
             if seed is not None:
                 self.command_deck.clear()
-            self.group, self.command = sample_turn(self.group, self.np_random, self.command_deck, self.medium_turn)
+            if self.back_stride:
+                self.group, self.command = sample_back(self.group, self.np_random, self.command_deck)
+            else:
+                self.group, self.command = sample_turn(self.group, self.np_random, self.command_deck, self.medium_turn)
         elif self.omni:
             if seed is not None:
                 self.command_deck.clear()
@@ -588,7 +601,7 @@ class V8StandEnv(gym.Env):
             self.swing_side = -1 if self.group == 'swing_right' else 1
             if self.omni or self.micro_turn:
                 self.swing_side = int(opts['swing_side']) if 'swing_side' in opts else int(self.np_random.choice((-1, 1)))
-            if self.group == 'train' and self.np_random.random() >= 0.5:
+            if not self.switch_turn and self.group == 'train' and self.np_random.random() >= 0.5:
                 self.swing_side = -1
         else:
             self.swing_side = 1
@@ -625,7 +638,9 @@ class V8StandEnv(gym.Env):
 
     def restore_start(self, info):
         self.group = info['group']
-        if self.omni or self.micro_turn:
+        if self.switch_turn:
+            self.plan = info['plan']
+        elif self.omni or self.micro_turn:
             self.command = info['command']
         self.push = info.get('push')
         self.swing_side = info.get('swing_side', 1)
@@ -664,7 +679,14 @@ class V8StandEnv(gym.Env):
         self.best_recovery = None
         self.completed_steps = 0
         self.start_xy = self.data.qpos[:2].copy()
-        if self.micro_turn:
+        if self.switch_turn:
+            self.motion = SwitchTracker(self.data.qpos, self.plan)
+            self.command = self.motion.command_at(0)
+        elif self.back_stride:
+            if self.back_table is None:
+                self.back_table = prior_degrees()
+            self.motion = BackTracker(self.data.qpos, self.command)
+        elif self.micro_turn:
             tracker = MediumTurnTracker if self.medium_turn else TurnTracker
             self.motion = tracker(self.data.qpos, self.command)
         elif self.omni:
@@ -747,6 +769,9 @@ class V8StandEnv(gym.Env):
         command = np.asarray(action, dtype=np.float64)
         if command.shape != (6,) or not np.isfinite(command).all():
             raise ValueError('Expected six finite normalized target angles')
+        if self.back_stride:
+            command = apply_prior(command, self.command[0], self.elapsed // self.cfg.period_ms,
+                                  FREE_RANGE_DEG, self.back_table)
         command = np.clip(command, -1.0, 1.0)
         if self._mirror_swing():
             # Restore physical joint order before adding the already sided gait.
@@ -983,15 +1008,25 @@ class V8StandEnv(gym.Env):
                 self.motion.advance(self.data.qpos, dt)
                 if self.elapsed == self.cfg.episode_ms // 2:
                     self.motion.half = self.motion.turn
+                    if self.back_stride:
+                        self.motion.first_mm = self.motion.distance * 1000
             local = self.elapsed - self.gait.start_ms
+            if self.switch_turn:
+                self.motion.close_segment(self.elapsed)
+                # All switches occur between gait slots. Start scoring at the next full slot.
+                local -= self.motion.segment_start
             if local == 0:
                 self.cycle_x = self.data.qpos[0]
+                if self.switch_turn:
+                    self.cycle_start_steps = self.completed_steps
                 if self.micro_turn:
                     self.motion.mark_cycle()
             elif local > 0 and local % (2 * self.gait.step_ms) == 0:
                 advance_mm = 1000.0 * (self.data.qpos[0] - self.cycle_x)
                 if self.micro_turn:
                     advance_mm = 1000.0 * (self.motion.distance - self.motion.start_s)
+                    if self.back_stride:
+                        advance_mm *= self.motion.scale
                     valid = self.completed_steps - self.cycle_start_steps == 2 and not fallen
                     pair_s = 2 * self.gait.step_ms / 1000.0
                     if self.medium_turn:
@@ -1005,6 +1040,8 @@ class V8StandEnv(gym.Env):
                         cycle_s = 2 * self.gait.step_ms / 1000.0
                         # Pay the larger stride bonus only after two verified alternating landings.
                         credited_mm = self.motion.rewarded_progress(advance_mm, cycle_s) if self.micro_turn else advance_mm
+                        if self.back_stride and self.command[0] < 0:
+                            credited_mm = min(credited_mm, 50.0 * cycle_s)
                         stride_fraction = np.clip(credited_mm / (cycle_s * self.cfg.w5_speed_cap_mm_s), 0, 1)
                         recovery_reward = self.cfg.w5_cycle_weight * float(stride_fraction)
                     else:
@@ -1020,13 +1057,19 @@ class V8StandEnv(gym.Env):
             if self.medium_turn:
                 required_mm = self.motion.minimum_mm
             distance = self.motion.distance if self.micro_turn else self.data.qpos[0] - self.start_xy[0]
+            if self.back_stride:
+                distance *= self.motion.scale
             completed_walk = (not fallen and self.elapsed >= self.cfg.episode_ms
                               and self.completed_steps >= self.step_goal and 1000.0 * distance >= required_mm)
             success = completed_walk and self.forward_cycles >= self.step_goal // 2
             if self.micro_turn:
                 # Preserve W5.0 terminal reward independently of the additional heading gate.
                 walk_bonus = success
-                success = bool(completed_walk and self.motion.heading_ok())
+                if self.back_stride:
+                    success = bool(not fallen and self.elapsed >= self.cfg.episode_ms
+                                   and self.completed_steps >= self.step_goal and self.motion.distance_heading_ok())
+                else:
+                    success = bool(completed_walk and self.motion.heading_ok())
         elif alternating:
             success = not fallen and self.elapsed >= self.cfg.episode_ms and self.completed_steps == W3_STEPS
         else:
@@ -1067,6 +1110,8 @@ class V8StandEnv(gym.Env):
             else:
                 speed = (self.motion.rewarded_progress(1000 * self.motion.v) if self.micro_turn
                          else (self.data.qpos[0] - prior_x) * 1000 / dt)
+                if self.back_stride:
+                    speed = self.motion.aligned_speed(dt)
                 advance_reward = self.cfg.w5_speed_weight * dt * float(np.clip(speed / self.cfg.w5_speed_cap_mm_s, -1, 1))
             excess_spin = (max(0.0, np.linalg.norm(self.gyro) - 2.5) if self.omni else
                            max(0.0, np.linalg.norm(self.gyro[:2]) - self.cfg.w2_spin_band_rad_s))
@@ -1227,6 +1272,8 @@ class V8StandEnv(gym.Env):
                 info['initial'] = initial
                 if self.stage in BALANCE_ORDER:
                     info['initial_target'] = self.initial_target.copy()
+                if self.switch_turn:
+                    info['plan'] = self.plan
                 info['push'] = self.push
         if self.stage in ('W1', 'W2'):
             terminated = fallen
@@ -1239,4 +1286,6 @@ class V8StandEnv(gym.Env):
         elif (self.stage in ('W3', *CONTINUOUS_STAGES) and self.gait.start_ms < self.elapsed < self.cfg.episode_ms
                 and (self.elapsed - self.gait.start_ms) % self.gait.step_ms == 0):
             self._next_foot()
+        if self.switch_turn:
+            self.command = self.motion.next_command(self.elapsed)
         return self._observe(), float(reward), terminated, truncated, info
