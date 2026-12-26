@@ -1,0 +1,141 @@
+{
+  "stage": "W5.2b",
+  "stage_name": "W5.2b \u4e2d\u5f2f\u8f6c\u5411\u524d\u8fdb",
+  "phase": "budget_exhausted",
+  "threshold": 0.9,
+  "groups": [
+    "straight",
+    "turn_left",
+    "turn_right"
+  ],
+  "streak": 0,
+  "required_streak": 3,
+  "checks": 5,
+  "passed_stages": [],
+  "complete": false,
+  "awaiting_review": false,
+  "next_stage": null,
+  "auto_promote": false,
+  "trained_steps": 229376,
+  "target_steps": 229376,
+  "best": {
+    "stage": "W5.2b",
+    "steps": 229376,
+    "rates": {
+      "straight": 1.0,
+      "turn_left": 0.3333333333333333,
+      "turn_right": 0.8333333333333334
+    },
+    "min_rate": 0.3333333333333333,
+    "mean_rate": 0.7222222222222222,
+    "trials": 6,
+    "tracking_score": 0.7353726547208588,
+    "score": 0.3333333333333333
+  },
+  "bests": {
+    "W5.2b": {
+      "stage": "W5.2b",
+      "steps": 229376,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.3333333333333333,
+        "turn_right": 0.8333333333333334
+      },
+      "min_rate": 0.3333333333333333,
+      "mean_rate": 0.7222222222222222,
+      "trials": 6,
+      "tracking_score": 0.7353726547208588,
+      "score": 0.3333333333333333
+    }
+  },
+  "history": [
+    {
+      "stage": "W5.2b",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 1,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.5,
+        "turn_right": 0.3333333333333333
+      }
+    },
+    {
+      "stage": "W5.2b",
+      "kind": "eval",
+      "score": 0.16666666666666666,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 2,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.3333333333333333,
+        "turn_right": 0.16666666666666666
+      }
+    },
+    {
+      "stage": "W5.2b",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 3,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.5,
+        "turn_right": 0.3333333333333333
+      }
+    },
+    {
+      "stage": "W5.2b",
+      "kind": "eval",
+      "score": 0.3333333333333333,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 4,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.3333333333333333,
+        "turn_right": 0.8333333333333334
+      }
+    },
+    {
+      "stage": "W5.2b",
+      "kind": "gate",
+      "score": 0.5833333333333334,
+      "threshold": 0.9,
+      "passed": false,
+      "streak": 0,
+      "checks": 5,
+      "rates": {
+        "straight": 1.0,
+        "turn_left": 0.8333333333333334,
+        "turn_right": 0.5833333333333334
+      }
+    }
+  ],
+  "final_eval": {
+    "stage": "W5.2b",
+    "steps": 229376,
+    "rates": {
+      "straight": 1.0,
+      "turn_left": 0.8333333333333334,
+      "turn_right": 0.5833333333333334
+    },
+    "min_rate": 0.5833333333333334,
+    "mean_rate": 0.8055555555555557,
+    "trials": 12,
+    "tracking_score": 0.6979825355049734,
+    "training_streak": 0,
+    "checkpoint": "best_W5.2b.zip",
+    "eligible": false,
+    "passed": false
+  },
+  "global_seed": 1857
+}

@@ -24,7 +24,7 @@ from .turn_policy import MicroTurnPolicy
 from .omni import OMNI_ARCH
 from .curriculum import CONTINUOUS_STAGES, FUSION_ORDER, REQUIRED_STREAK, STAGES, Progress
 from .environment import FREE_RANGE_DEG, SLOW_RANGE_DEG, Settings, V8StandEnv
-from .curriculum import OMNI_STAGES
+from .curriculum import OMNI_STAGES, TURN_ORDER
 
 
 log = logging.getLogger(__name__)
@@ -96,9 +96,10 @@ def _linear_lr(remaining, *, start, end, segment_end, first_update, last_update)
 
 
 def _new_policy(args, monitor, batch):
-    micro = args.stage == 'W5.2a'
+    micro = args.stage in TURN_ORDER
+    trim_limit = 0.10 if args.stage == 'W5.2b' else 0.06
     return PPO(MicroTurnPolicy if micro else 'MlpPolicy', monitor, n_steps=args.rollout,
-               policy_kwargs={'trim_limit': 0.06} if micro else ({'net_arch': OMNI_ARCH} if args.stage in OMNI_STAGES else None),
+               policy_kwargs={'trim_limit': trim_limit} if micro else ({'net_arch': OMNI_ARCH} if args.stage in OMNI_STAGES else None),
                batch_size=min(128, batch), n_epochs=4 if micro else 6, gamma=0.99, gae_lambda=0.96,
                learning_rate=args.learning_rate, clip_range=args.clip_range, target_kl=args.target_kl,
                ent_coef=0.0 if micro else 0.001, seed=args.seed, device='cpu')
@@ -106,11 +107,13 @@ def _new_policy(args, monitor, batch):
 
 def _load_policy(path, monitor, args, batch, allow_expand):
     loaded = PPO.load(path, device='cpu')
-    if args.stage == 'W5.2a' and args.init:
+    if args.stage in TURN_ORDER and args.init:
+        if args.stage == 'W5.2b' and not isinstance(loaded.policy, MicroTurnPolicy):
+            raise ValueError('W5.2b requires a trained steering policy')
         policy = _new_policy(args, monitor, batch)
         policy.policy.inherit(loaded.policy)
-        log.info('W5.2a inherited %s, frozen actor 64x64, gated trim 32x32, vf 64x64, epochs=%d',
-                 path, policy.n_epochs)
+        log.info('%s inherited %s, frozen actor 64x64, gated trim 32x32 limit=%.2f, vf 64x64, epochs=%d',
+                 args.stage, path, policy.policy.trim_limit, policy.n_epochs)
         return policy
     if args.b32_recovery_focus or (args.stage in CONTINUOUS_STAGES and args.init
                                    and loaded.observation_space.shape == monitor.observation_space.shape):
@@ -194,12 +197,14 @@ def _episode(policy, env, seed, group, swing_side=None):
     peak_spin = 0.0
     landings = []
     handoffs = []
+    episode_return = 0.0
     while True:
         if policy is None:
             action = np.zeros(env.action_space.shape, dtype=np.float32)
         else:
             action = policy.predict(obs, deterministic=True)[0]
-        obs, _, terminated, truncated, info = env.step(action)
+        obs, reward, terminated, truncated, info = env.step(action)
+        episode_return += reward
         if info['guided'] and info['recontacted']:
             landings.append(info['tilt_deg'])
         if info['phase'] in ('Transfer', 'Pass') and env.landing_only:
@@ -221,6 +226,7 @@ def _episode(policy, env, seed, group, swing_side=None):
         tracking *= env.elapsed / env.cfg.episode_ms
     return {
         'success': int(info['is_success']),
+        **({'episode_return': episode_return} if env.stage == 'W5.2b' else {}),
         **({'seed': seed, 'yaw_first_deg': info['yaw_first_deg'], 'yaw_second_deg': info['yaw_second_deg'],
             'both_halves': int(info['both_halves'] and env.elapsed == env.cfg.episode_ms and info['outcome'] != 'Fall'),
             'turn_bonus': info['turn_bonus']} if env.micro_turn else {}),
@@ -294,7 +300,7 @@ def evaluate(policy, cfg, stage, steps, trials, seed, path, include_baseline=Tru
              stage, steps, rates, 100 * min_rate, 100 * mean_rate)
     result = {'stage': stage, 'steps': steps, 'rates': rates, 'min_rate': min_rate,
               'mean_rate': mean_rate, 'trials': trials}
-    if stage in (*OMNI_STAGES, 'W5.2a'):
+    if stage in (*OMNI_STAGES, *TURN_ORDER):
         result['tracking_score'] = float(np.mean([r['tracking_score'] for r in rows if r['policy'] == 'ppo']))
         log.info('Mean command tracking score %.4f', result['tracking_score'])
     return result
@@ -417,11 +423,11 @@ def train(args):
                 raise FileNotFoundError(f'Missing frozen controller: {path}')
     if stage == 'W4' and args.init:
         cfg = replace(cfg, w4_margin_focus=True)
-    if stage == 'W5.2a':
+    if stage in TURN_ORDER:
         if checkpoint is None or not cfg.mirror_symmetry:
-            raise ValueError('W5.2a requires a mirrored W5.0 or W5.2a checkpoint')
+            raise ValueError(f'{stage} requires a checkpoint and mirror symmetry')
         cfg = replace(cfg, conditioned_gait=False, fall_penalty=5.0)
-    if stage in ('W5.0', 'W5.2a', *OMNI_STAGES):
+    if stage in ('W5.0', *TURN_ORDER, *OMNI_STAGES):
         if stage in OMNI_STAGES and not args.resume:
             cfg = replace(cfg, conditioned_gait=True)
         cfg = replace(cfg, episode_ms=10000, action_range_deg=FREE_RANGE_DEG,
@@ -486,7 +492,7 @@ def train(args):
     view = None
     paired_seed = 9000000 + args.seed
     try:
-        if stage == 'W5.2a' and not resume_same_stage:
+        if stage in TURN_ORDER and not resume_same_stage:
             evaluate(policy, cfg, stage, 0, args.final_trials, paired_seed, args.out / 'evaluation_step0.csv', False)
         if args.samples:
             from .training_view import TrainingView
@@ -534,18 +540,19 @@ def train(args):
                 selected = args.out / f'best_{stage}.zip'
                 log.info('Final evaluation: %s at %d steps, streak=%d', selected, best['steps'], progress.streak)
                 selected_policy = PPO.load(selected, device='cpu')
-                if stage == 'W5.2a':
+                if stage in TURN_ORDER:
                     for key, value in selected_policy.policy.action_net.base.state_dict().items():
                         if not torch.equal(value, policy.policy.action_net.base.state_dict()[key]):
                             raise RuntimeError('Frozen W5.0 actor changed during training')
-                final_seed = paired_seed if stage == 'W5.2a' else args.seed + 90000 + progress.checks * 100000
+                final_seed = paired_seed if stage in TURN_ORDER else args.seed + 90000 + progress.checks * 100000
                 final_eval = evaluate(selected_policy, cfg, stage, best['steps'],
                                       args.final_trials, final_seed,
                                       args.out / 'evaluation_final.csv', include_baseline=False)
                 # W4.1 uses the independent bilateral gate; keep the observed training streak intact.
                 observed_streak = progress.streak
-                passed = (eligible or stage in ('W4.1', 'W5.0', 'W5.2a', *OMNI_STAGES)) and progress.confirm(final_eval['rates'])[0]
-                if stage in ('W4.1', 'W5.0', 'W5.2a', *OMNI_STAGES):
+                independent_gate = stage in ('W4.1', 'W5.0', *TURN_ORDER, *OMNI_STAGES)
+                passed = (eligible or independent_gate) and progress.confirm(final_eval['rates'])[0]
+                if independent_gate:
                     progress.streak = observed_streak
                     final_eval['training_streak'] = observed_streak
                 final_eval.update(checkpoint=selected.name, eligible=eligible, passed=passed)

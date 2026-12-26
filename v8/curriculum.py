@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass, field
 
 from .omni import COMMANDS, SLOW_COMMANDS
-from .micro_turn import COMMANDS as TURN_COMMANDS
+from .micro_turn import COMMANDS as TURN_COMMANDS, MEDIUM_COMMANDS
 
 
 @dataclass(frozen=True)
@@ -24,8 +24,8 @@ class StageSpec:
 
 
 OMNI_STAGES = ('W5.1', 'W5.1a')
-CONTINUOUS_STAGES = ('W4', 'W4.1', 'W5.0', 'W5.2a', *OMNI_STAGES)
-TURN_ORDER = ('W5.2a',)
+TURN_ORDER = ('W5.2a', 'W5.2b')
+CONTINUOUS_STAGES = ('W4', 'W4.1', 'W5.0', *TURN_ORDER, *OMNI_STAGES)
 STAGE_ORDER = ('S1', 'S2', 'S3', 'W1', 'W2', 'W3.0', 'W3.1', 'W3', 'W4', 'W4.1', 'W5.0', 'W5.1')
 SLOW_ORDER = ('W5.1a',)
 BALANCE_ORDER = ('B1', 'B2')
@@ -42,6 +42,11 @@ W2_GROUPS = ('swing_left', 'swing_right')
 RESET_GROUPS = ('train', 'nominal', 'pitch', 'roll', 'joint', 'combined',
                 *PUSH_DIRECTIONS, *W1_GROUPS, *W2_GROUPS)
 STAGES = {
+    'W5.2b': StageSpec(
+        stage='W5.2b', name='W5.2b 中弯转向前进', threshold=0.90, groups=tuple(MEDIUM_COMMANDS),
+        reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,
+        hold_ms=0, obs_dim=30, exploration_std=0.025,
+    ),
     'W5.2a': StageSpec(
         stage='W5.2a', name='W5.2a 稳走微弯', threshold=0.90, groups=tuple(TURN_COMMANDS),
         reset_roll_deg=0.5, reset_pitch_deg=1.0, reset_joint_deg=1.0,

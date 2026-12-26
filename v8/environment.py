@@ -10,9 +10,9 @@ import mujoco as mj
 import numpy as np
 
 from .bird_gait import BirdGait
-from .micro_turn import TurnTracker, hip_bias, sample_turn
+from .micro_turn import MediumTurnTracker, TurnTracker, hip_bias, sample_turn
 from .omni import LEGACY_WZ_MAX, VX_MAX, WZ_MAX, BalanceTracker, MotionTracker, sample_command
-from .curriculum import OMNI_STAGES
+from .curriculum import OMNI_STAGES, TURN_ORDER
 from .curriculum import BALANCE_ORDER, CONTINUOUS_STAGES, PUSH_DIRECTIONS, RESET_GROUPS, STAGES
 
 
@@ -226,7 +226,8 @@ class V8StandEnv(gym.Env):
         self.omni = stage in OMNI_STAGES
         self.slow_balance = stage == 'W5.1a'
         self.command_deck = []
-        self.micro_turn = stage == 'W5.2a'
+        self.micro_turn = stage in TURN_ORDER
+        self.medium_turn = stage == 'W5.2b'
         self.free_stride = stage == 'W5.0' or self.omni or self.micro_turn
         self.balance_source = None
         self.gait = None
@@ -574,7 +575,7 @@ class V8StandEnv(gym.Env):
         if self.micro_turn:
             if seed is not None:
                 self.command_deck.clear()
-            self.group, self.command = sample_turn(self.group, self.np_random, self.command_deck)
+            self.group, self.command = sample_turn(self.group, self.np_random, self.command_deck, self.medium_turn)
         elif self.omni:
             if seed is not None:
                 self.command_deck.clear()
@@ -664,7 +665,8 @@ class V8StandEnv(gym.Env):
         self.completed_steps = 0
         self.start_xy = self.data.qpos[:2].copy()
         if self.micro_turn:
-            self.motion = TurnTracker(self.data.qpos, self.command)
+            tracker = MediumTurnTracker if self.medium_turn else TurnTracker
+            self.motion = tracker(self.data.qpos, self.command)
         elif self.omni:
             tracker = BalanceTracker if self.slow_balance else MotionTracker
             self.motion = tracker(self.data.qpos, self.command)
@@ -991,7 +993,12 @@ class V8StandEnv(gym.Env):
                 if self.micro_turn:
                     advance_mm = 1000.0 * (self.motion.distance - self.motion.start_s)
                     valid = self.completed_steps - self.cycle_start_steps == 2 and not fallen
-                    turn_bonus = self.motion.finish_pair(2*self.gait.step_ms / 1000., valid)
+                    pair_s = 2 * self.gait.step_ms / 1000.0
+                    if self.medium_turn:
+                        turn_bonus = self.motion.finish_pair(
+                            pair_s, valid, first_half=self.elapsed <= self.cfg.episode_ms // 2)
+                    else:
+                        turn_bonus = self.motion.finish_pair(pair_s, valid)
                 if self.completed_steps - self.cycle_start_steps == 2 and not fallen:
                     self.forward_cycles += int(advance_mm >= self.cfg.w4_cycle_min_mm)
                     if self.free_stride:
@@ -1010,6 +1017,8 @@ class V8StandEnv(gym.Env):
                 self.cycle_x = self.data.qpos[0]
             required_mm = (self.cfg.w5_min_speed_mm_s * self.cfg.episode_ms / 1000
                            if self.free_stride else self.cfg.w4_total_min_mm)
+            if self.medium_turn:
+                required_mm = self.motion.minimum_mm
             distance = self.motion.distance if self.micro_turn else self.data.qpos[0] - self.start_xy[0]
             completed_walk = (not fallen and self.elapsed >= self.cfg.episode_ms
                               and self.completed_steps >= self.step_goal and 1000.0 * distance >= required_mm)

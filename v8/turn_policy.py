@@ -45,6 +45,12 @@ class MicroTurnPolicy(ActorCriticPolicy):
     def inherit(self, source):
         if isinstance(source, MicroTurnPolicy):
             self.load_state_dict(source.state_dict(), strict=True)
+            # Match the local slope through tanh when widening the available travel.
+            if self.trim_limit != source.trim_limit:
+                scale = source.trim_limit / self.trim_limit
+                output = self.action_net.trim[-1]
+                output.weight.mul_(scale)
+                output.bias.mul_(scale)
             return
         actor = self.action_net.base
         actor[:4].load_state_dict(source.mlp_extractor.policy_net.state_dict(), strict=True)
