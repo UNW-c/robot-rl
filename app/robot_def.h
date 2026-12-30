@@ -11,7 +11,7 @@
  *   - ROBOT_BOARD_SLAVE:  从机MCU, 控制4个MG310 + 通过CAN向主机上报4路电机角度
  * ============================================================================ */
 #if !defined(ROBOT_BOARD_MASTER) && !defined(ROBOT_BOARD_SLAVE)
-#define ROBOT_BOARD_MASTER
+#define ROBOT_BOARD_SLAVE
 #endif
 
 #if defined(ROBOT_BOARD_MASTER) && defined(ROBOT_BOARD_SLAVE)
@@ -35,9 +35,13 @@
 /* ============================================================================
  * FreeRTOS 任务周期与栈空间配置(STM32F103C8Tx, 20 KB RAM, Heap = 6144 B)
  * ============================================================================ */
-#define ROBOT_INS_TASK_PERIOD_MS    2U   /* [ms] 500 Hz 惯导解算周期(F103软浮点EKF需实测核对) */
+#define ROBOT_INS_TASK_PERIOD_MS    5U   /* [ms] 200 Hz，F103 软浮点 EKF 实测约 3.6~3.9 ms */
 #define ROBOT_MOTOR_TASK_PERIOD_MS  5U   /* [ms] 200 Hz 编码器解码 + 串级PID + PCA9685刷新 */
 #define ROBOT_CORE_TASK_PERIOD_MS   5U   /* [ms] 200 Hz 指令调度 + 主从CAN + 上位机回报 */
+#if defined(ROBOT_BOARD_MASTER)
+/* 主机台架诊断：PA10 常亮，禁止本机电机使能。 */
+#define ROBOT_MASTER_DIAGNOSTIC 1
+#endif
 #define ROBOT_DAEMON_TASK_PERIOD_MS 10U  /* [ms] 100 Hz 离线看门狗检测 */
 
 #define ROBOT_INS_TASK_STACK_WORDS    320U /* 1280 B */

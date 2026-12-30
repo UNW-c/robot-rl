@@ -2,6 +2,7 @@
 #include "bmi088.h"
 #include "bsp_dwt.h"
 #include "bsp_log.h"
+#include "cmsis_os.h"
 #include "user_lib.h"
 #include <math.h>
 #include <string.h>
@@ -71,6 +72,22 @@ static void BMI088GyroWriteSingleReg(BMI088Instance *bmi088, uint8_t reg, uint8_
     SPITransmit(bmi088->spi_gyro, tx, 2U);
 }
 
+typedef struct
+{
+    uint8_t id, error, reg, expected, actual;
+} BMI088InitDiag;
+
+static volatile BMI088InitDiag acc_diag, gyro_diag;
+static volatile uint32_t imu_attempts;
+static volatile uint8_t acc_first_id;
+
+static void LogInitDiag(const char *name, const volatile BMI088InitDiag *diag)
+{
+    LOGINFO("[bmi088] %s id=0x%02X err=0x%02X reg=0x%02X expect=0x%02X got=0x%02X",
+            name, (unsigned)diag->id, (unsigned)diag->error, (unsigned)diag->reg,
+            (unsigned)diag->expected, (unsigned)diag->actual);
+}
+
 static uint8_t BMI088AccelInit(BMI088Instance *bmi088)
 {
     uint8_t whoami_check = 0;
@@ -83,6 +100,11 @@ static uint8_t BMI088AccelInit(BMI088Instance *bmi088)
     DWT_Delay((float)BMI088_LONG_DELAY_TIME / 1000.0f);
 
     BMI088AccelRead(bmi088, BMI088_ACC_CHIP_ID, &whoami_check, 1U);
+    /* 软复位后先用独立的片选上升沿选中 SPI，再读取有效 ID。 */
+    acc_first_id = whoami_check;
+    DWT_Delay(0.001f);
+    BMI088AccelRead(bmi088, BMI088_ACC_CHIP_ID, &whoami_check, 1U);
+    acc_diag = (BMI088InitDiag){whoami_check, 0, BMI088_ACC_CHIP_ID, BMI088_ACC_CHIP_ID_VALUE, whoami_check};
     if (whoami_check != BMI088_ACC_CHIP_ID_VALUE)
         return BMI088_NO_SENSOR;
     DWT_Delay(0.001f);
@@ -97,7 +119,11 @@ static uint8_t BMI088AccelInit(BMI088Instance *bmi088)
         BMI088AccelRead(bmi088, reg, &data, 1U);
         DWT_Delay(0.010f);
         if (data != BMI088_Accel_Init_Table[i][BMI088DATA])
+        {
+            if (!error)
+                acc_diag = (BMI088InitDiag){whoami_check, 0, reg, BMI088_Accel_Init_Table[i][BMI088DATA], data};
             error |= BMI088_Accel_Init_Table[i][BMI088ERROR];
+        }
     }
     return error;
 }
@@ -109,6 +135,7 @@ static uint8_t BMI088GyroInit(BMI088Instance *bmi088)
 
     uint8_t whoami_check = 0;
     BMI088GyroRead(bmi088, BMI088_GYRO_CHIP_ID, &whoami_check, 1U);
+    gyro_diag = (BMI088InitDiag){whoami_check, 0, BMI088_GYRO_CHIP_ID, BMI088_GYRO_CHIP_ID_VALUE, whoami_check};
     if (whoami_check != BMI088_GYRO_CHIP_ID_VALUE)
         return BMI088_NO_SENSOR;
     DWT_Delay(0.001f);
@@ -123,7 +150,11 @@ static uint8_t BMI088GyroInit(BMI088Instance *bmi088)
         BMI088GyroRead(bmi088, reg, &data, 1U);
         DWT_Delay(0.001f);
         if (data != BMI088_Gyro_Init_Table[i][BMI088DATA])
+        {
+            if (!error)
+                gyro_diag = (BMI088InitDiag){whoami_check, 0, reg, BMI088_Gyro_Init_Table[i][BMI088DATA], data};
             error |= BMI088_Gyro_Init_Table[i][BMI088ERROR];
+        }
     }
     return error;
 }
@@ -326,13 +357,18 @@ BMI088Instance *BMI088Register(BMI088_Init_Config_s *config)
     bmi088_instance->spi_gyro = SPIRegister(&config->spi_gyro_config);
     bmi088_instance->cali_mode = config->cali_mode;
 
-    uint8_t error = BMI088_NO_ERROR;
-    do
+    const uint32_t retry_ms = 1000U;
+    for (;;)
     {
-        error = BMI088_NO_ERROR;
-        error |= BMI088AccelInit(bmi088_instance);
-        error |= BMI088GyroInit(bmi088_instance);
-    } while (error != BMI088_NO_ERROR);
+        acc_diag.error = BMI088AccelInit(bmi088_instance);
+        gyro_diag.error = BMI088GyroInit(bmi088_instance);
+        ++imu_attempts;
+        LogInitDiag("acc", &acc_diag);
+        LogInitDiag("gyro", &gyro_diag);
+        if (acc_diag.error == BMI088_NO_ERROR && gyro_diag.error == BMI088_NO_ERROR)
+            break;
+        osDelay(retry_ms);
+    }
 
     bmi088_instance->work_mode = BMI088_BLOCK_PERIODIC_MODE;
     BMI088CalibrateIMU(bmi088_instance);

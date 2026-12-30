@@ -89,7 +89,14 @@ void RobotCMDInit(void)
 void RobotCMDTask(void)
 {
     /* 1. 处理上位机下行8路目标角度, 按主/从板型偏移切片下发给本板chassis */
-    if (master_recv_data != NULL && MasterCommIsOnline() && master_recv_data->rx_ok_cnt > 0U)
+#if ROBOT_MASTER_DIAGNOSTIC
+    chassis_cmd_send.mode = CHASSIS_STOP;
+#else
+    if (master_recv_data != NULL && MasterCommIsOnline() && master_recv_data->rx_ok_cnt > 0U
+#if defined(ROBOT_BOARD_MASTER)
+        && master_imu_data != NULL
+#endif
+    )
     {
         chassis_cmd_send.mode = CHASSIS_ENABLE;
         for (uint8_t i = 0U; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
@@ -105,6 +112,7 @@ void RobotCMDTask(void)
         chassis_cmd_send.mode = CHASSIS_STOP;
     }
 
+#endif
     (void)PubPushMessage(chassis_cmd_pub, &chassis_cmd_send);
 
     /* 2. 拉取本板4路电机编码器反馈并执行板间CAN汇聚 / 上位机回传 */

@@ -85,8 +85,12 @@ PCA9685Instance *PCA9685Register(PCA9685_Init_Config_s *config)
     PCA9685SetAllOff(ins);
 
     pca9685_instances[pca9685_idx++] = ins;
-    LOGINFO("[pca9685] registered addr=0x%02X freq=%.1fHz prescale=%u",
-            config->iic_config.dev_address, ins->pwm_freq_hz, ins->prescale);
+    /* SEGGER RTT 不支持 %f，按 0.1 Hz 拆分，避免后续可变参数错位。 */
+    const unsigned freq_tenths = (unsigned)(ins->pwm_freq_hz * 10.0f + 0.5f);
+    LOGINFO("[pca9685] registered addr=0x%02X freq=%u.%uHz prescale=%u",
+            (unsigned)config->iic_config.dev_address, freq_tenths / 10U,
+            freq_tenths % 10U, (unsigned)ins->prescale);
+    (void)freq_tenths;
     return ins;
 }
 

@@ -101,6 +101,10 @@ __attribute__((noreturn)) static void StartINSTASK(void const *argument)
         if (cost_us > (uint32_t)ROBOT_INS_TASK_PERIOD_MS * 1000U)
         {
             LOGWARNING("[rtos] INS task overrun: %lu us", (unsigned long)cost_us);
+            /* 超时后跳过积压周期，给低优先级任务留出执行时间。 */
+            osDelay(1U);
+            last_wake = osKernelSysTick();
+            continue;
         }
         osDelayUntil(&last_wake, ROBOT_INS_TASK_PERIOD_MS);
     }
@@ -145,24 +149,35 @@ __attribute__((noreturn)) static void StartROBOTTASK(void const *argument)
     }
 }
 
+#if ROBOT_MASTER_DIAGNOSTIC
+static volatile uint32_t daemon_cycles;
+static volatile uint8_t led_readback;
+#endif
 __attribute__((noreturn)) static void StartDAEMONTASK(void const *argument)
 {
     (void)argument;
     LOGINFO("[rtos] DAEMON task start (period=%u ms)", (unsigned)ROBOT_DAEMON_TASK_PERIOD_MS);
 
     uint32_t last_wake = osKernelSysTick();
+#if defined(ROBOT_BOARD_MASTER) && !ROBOT_MASTER_DIAGNOSTIC
     uint8_t led_div = 0U;
+#endif
     for (;;)
     {
         DaemonTask();
 
-        /* 1 Hz 心跳灯(100 Hz / 50 = 2 Hz 翻转 -> 1 Hz 闪烁) */
+#if ROBOT_MASTER_DIAGNOSTIC
+        led_readback = HAL_GPIO_ReadPin(led_GPIO_Port, led_Pin);
+        daemon_cycles++;
+#elif defined(ROBOT_BOARD_MASTER)
+        /* 主机保留 1 Hz 心跳灯，从机 PA10 常亮。 */
         led_div++;
         if (led_div >= 50U)
         {
             led_div = 0U;
             HAL_GPIO_TogglePin(led_GPIO_Port, led_Pin);
         }
+#endif
 
         osDelayUntil(&last_wake, ROBOT_DAEMON_TASK_PERIOD_MS);
     }
