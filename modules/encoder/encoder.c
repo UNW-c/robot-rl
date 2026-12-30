@@ -12,6 +12,9 @@
 
 static EncoderModuleInstance *encoder_modules[ENCODER_MODULE_MX_CNT] = {NULL};
 static uint8_t idx = 0;
+#if ROBOT_ENCODER_DIAGNOSTIC
+static volatile uint32_t enc_rejected[ENCODER_MODULE_MX_CNT];
+#endif
 
 EncoderModuleInstance *EncoderModuleRegister(Encoder_Module_Init_Config_s *config)
 {
@@ -87,7 +90,14 @@ void EncoderModuleUpdate(EncoderModuleInstance *ins)
         if (max_delta < 2.0f)
             max_delta = 2.0f;
         if (fabsf((float)delta_ticks) > max_delta)
+        {
+#if ROBOT_ENCODER_DIAGNOSTIC
+            for (uint8_t i = 0; i < idx; ++i)
+                if (encoder_modules[i] == ins)
+                    ++enc_rejected[i];
+#endif
             delta_ticks = 0;
+        }
     }
 
     /* 整数无损累计总脉冲,消除float大数累加漂移 */

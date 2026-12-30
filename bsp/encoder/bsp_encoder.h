@@ -35,6 +35,9 @@ EncoderInstance *EncoderRegister(Encoder_Init_Config_s *config);
  * @return uint16_t 当前CNT值
  */
 uint16_t EncoderGetRawCount(EncoderInstance *_instance);
+#if ROBOT_ENCODER_DIAGNOSTIC
+void EncoderDiagnosticTick(void);
+#endif
 
 /**
  * @brief 读取自上次调用以来的有符号脉冲增量(单位: ticks)

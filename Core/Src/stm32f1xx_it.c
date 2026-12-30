@@ -24,6 +24,9 @@
 #include "task.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#if ROBOT_ENCODER_DIAGNOSTIC
+#include "bsp_encoder.h"
+#endif
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -167,6 +170,9 @@ void DebugMon_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
+#if ROBOT_ENCODER_DIAGNOSTIC
+  EncoderDiagnosticTick();
+#endif
 
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();

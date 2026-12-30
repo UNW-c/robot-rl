@@ -6,6 +6,49 @@
 static EncoderInstance *encoder_instance[ENCODER_DEVICE_CNT] = {NULL};
 static uint8_t idx = 0;
 
+#if ROBOT_ENCODER_DIAGNOSTIC
+typedef struct
+{
+    uint32_t cnt, ab, a_changes, b_changes, forward, reverse, peak;
+} EncoderDiagnostic;
+
+static volatile EncoderDiagnostic enc_diag[4];
+static volatile uint32_t enc_samples;
+
+/* Independent of the motor task. At 1 kHz these are sampled changes, not
+ * exact edge counts. The hardware counters keep running between samples. */
+void EncoderDiagnosticTick(void)
+{
+    if (idx != 4U)
+        return;
+    uint32_t pa = GPIOA->IDR, pb = GPIOB->IDR;
+    const uint32_t pins[] = {pa >> 8, pa, pa >> 6, pb >> 6};
+    const uint16_t counts[] = {TIM1->CNT, TIM2->CNT, TIM3->CNT, TIM4->CNT};
+    for (unsigned i = 0; i < 4U; ++i)
+    {
+        volatile EncoderDiagnostic *d = &enc_diag[i];
+        uint32_t ab = pins[i] & 3U;
+        if (enc_samples != 0U)
+        {
+            uint32_t changed = ab ^ d->ab;
+            d->a_changes += changed & 1U;
+            d->b_changes += changed >> 1;
+            int32_t delta = (int16_t)(counts[i] - d->cnt);
+            uint32_t magnitude = (uint32_t)(delta < 0 ? -delta : delta);
+            if (delta < 0)
+                d->reverse += magnitude;
+            else
+                d->forward += magnitude;
+            if (magnitude > d->peak)
+                d->peak = magnitude;
+        }
+        d->cnt = counts[i];
+        d->ab = ab;
+    }
+    ++enc_samples;
+}
+#endif
+
 EncoderInstance *EncoderRegister(Encoder_Init_Config_s *config)
 {
     if (config == NULL || config->htim == NULL)

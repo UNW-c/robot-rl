@@ -66,7 +66,7 @@
  * PCA9685 与电机通道映射(待按实板PCB接线核对)
  *   每板1片PCA9685挂在I2C1(400 kHz), 7位地址默认0x40
  *   - 主机 BM50: 每路占用 3 通道 (PWM, DIR, BRAKE)
- *   - 从机 MG310 (DRV8701E模式): 每路占用 2 通道 (PWM/EN, PH)
+ *   - 从机 MG310: 每路占用 2 通道(桥臂输入, 双低停止; 编码器正方向由 ph_ch 通道有效)
  * ============================================================================ */
 #define ROBOT_PCA9685_I2C_ADDR_7BIT 0x40U    /* 7位地址(A0~A5全部接地), 来源: PCA9685手册 Section 7.1.1 */
 #define ROBOT_BM50_PWM_FREQ_HZ      1000.0f  /* [Hz] BM50 PCA9685调速PWM频率(范围24~1526Hz, 待实测确认) */
@@ -96,18 +96,24 @@
 #define ROBOT_BM50_SPEED_MAX_OUT         3600.0f  /* [duty] 12位PWM限幅(满量程4096) */
 #define ROBOT_BM50_SPEED_INT_LIMIT       1500.0f  /* [duty] 速度环积分限幅 */
 
-/* 从机 MG310 默认参数(待实测辨识确定) */
-#define ROBOT_MG310_COUNTS_PER_REV       1040.0f  /* [ticks/rev] 13线*4倍频*20减速比, 待实测复核 */
+/* 从机 MG310 参数(2026-12-31 空载正弦辨识整定, 详见项目文档) */
 #define ROBOT_MG310_MAX_TICKS_PER_S      100000.0f /* [ticks/s] 异常脉冲限幅基准 */
-#define ROBOT_MG310_ANGLE_KP             6.0f     /* [(rad/s)/rad] 位置环Kp, 待实测辨识 */
-#define ROBOT_MG310_ANGLE_KI             0.0f     /* [(rad/s)/(rad*s)] 位置环Ki */
-#define ROBOT_MG310_ANGLE_KD             0.0f     /* [(rad/s)/(rad/s)] 位置环Kd */
+#define ROBOT_MG310_ANGLE_KP             28.0f    /* [(rad/s)/rad] 位置环Kp */
+#define ROBOT_MG310_ANGLE_KI             0.0f     /* [(rad/s)/(rad*s)] 位置环Ki, 禁用 */
+#define ROBOT_MG310_ANGLE_KD             0.0f     /* [(rad/s)/(rad/s)] 位置环Kd, 禁用 */
 #define ROBOT_MG310_ANGLE_MAX_OUT        15.0f    /* [rad/s] 位置环输出速度限幅 */
-#define ROBOT_MG310_SPEED_KP             100.0f   /* [duty/(rad/s)] 速度环Kp, 待实测辨识 */
-#define ROBOT_MG310_SPEED_KI             12.0f    /* [duty/rad] 速度环Ki, 待实测辨识 */
-#define ROBOT_MG310_SPEED_KD             0.0f     /* [duty/(rad/s^2)] 速度环Kd */
-#define ROBOT_MG310_SPEED_MAX_OUT        3600.0f  /* [duty] 12位PWM限幅(满量程4096) */
-#define ROBOT_MG310_SPEED_INT_LIMIT      1500.0f  /* [duty] 速度环积分限幅 */
+#define ROBOT_MG310_ANGLE_DEADBAND       0.006f   /* [rad] 约1个编码器脉冲, 防静止积分爬升 */
+#define ROBOT_MG310_SPEED_KP             250.0f   /* [duty/(rad/s)] 速度环Kp */
+#define ROBOT_MG310_SPEED_KI             40.0f    /* [duty/rad] 速度环Ki, Ki/Kp=0.16 */
+#define ROBOT_MG310_SPEED_KD             0.0f     /* [duty/(rad/s^2)] 速度环Kd, 禁用 */
+#define ROBOT_MG310_SPEED_MAX_OUT        3200.0f  /* [duty] 12位PWM限幅(约78%满量程) */
+#define ROBOT_MG310_SPEED_INT_LIMIT      320.0f   /* [duty] 速度环积分项输出限幅(=Ki*8) */
+#define ROBOT_MG310_POS_VEL_FF           1.0f     /* 目标角速度前馈增益 */
+#define ROBOT_MG310_SPEED_FF             20.0f    /* [duty/(rad/s)] 速度前馈斜率 */
+#define ROBOT_MG310_FRIC_KINETIC         580.0f   /* [duty] 动摩擦前馈 */
+#define ROBOT_MG310_FRIC_STATIC          750.0f   /* [duty] 静摩擦前馈(兼顾静止稳定) */
+#define ROBOT_MG310_FRIC_BREAK_SPEED     0.6f     /* [rad/s] Stribeck过渡速度宽度 */
+#define ROBOT_TARGET_VEL_LIMIT_RAD_S     15.0f    /* [rad/s] 目标角差分速度前馈限幅 */
 
 /* ============================================================================
  * 应用层消息中心主题名称
@@ -129,7 +135,8 @@ typedef enum
 typedef struct
 {
     Chassis_Mode_e mode;
-    float target_angle[ROBOT_LOCAL_MOTOR_CNT]; /* [rad] 本板4路目标角度 */
+    float target_angle[ROBOT_LOCAL_MOTOR_CNT];    /* [rad]   本板4路目标角度 */
+    float target_velocity[ROBOT_LOCAL_MOTOR_CNT]; /* [rad/s] 由目标角度帧差分得到的前馈速度 */
 } Chassis_Ctrl_Cmd_s;
 
 /* chassis -> cmd: 本板4个电机的编码器实时反馈 */

@@ -45,23 +45,26 @@ static void ApplyMG310Output(MG310MotorInstance *motor, int16_t output)
     }
     else
     {
-        /* DRV8701E: PH=方向, EN=PWM(EN=0刹车) */
+        /* 本板实测: 两路均为桥臂输入, 双低停止; 单路PWM + 另一路低电平转动.
+         * 编码器正方向对应 ph_ch 通道有效(台架方向检测 tune_sign=-1). */
         if (motor->stop_flag == MOTOR_STOP || output == 0)
         {
             PCA9685SetDuty12Bit(motor->pca9685, motor->pwm_ch, 0U);
+            PCA9685SetDuty12Bit(motor->pca9685, motor->ph_ch, 0U);
             return;
         }
 
         uint8_t forward = (output > 0) ? 1U : 0U;
         if (motor->ph_reverse)
             forward = (uint8_t)(!forward);
-
-        PCA9685SetPinLevel(motor->pca9685, motor->ph_ch, forward);
+        const uint8_t active_ch = forward ? motor->ph_ch : motor->pwm_ch;
+        const uint8_t idle_ch = forward ? motor->pwm_ch : motor->ph_ch;
 
         uint16_t abs_out = (output > 0) ? (uint16_t)output : (uint16_t)(-output);
         if (abs_out > MG310_PWM_DUTY_MAX)
             abs_out = MG310_PWM_DUTY_MAX;
-        PCA9685SetDuty12Bit(motor->pca9685, motor->pwm_ch, abs_out);
+        PCA9685SetDuty12Bit(motor->pca9685, idle_ch, 0U);
+        PCA9685SetDuty12Bit(motor->pca9685, active_ch, abs_out);
     }
 }
 
@@ -104,6 +107,12 @@ MG310MotorInstance *MG310MotorInit(MG310_Motor_Init_Config_s *config)
     instance->motor_settings = config->controller_setting_init_config;
     instance->driver_type = config->driver_type;
     instance->ph_reverse = config->ph_reverse;
+    instance->pos_vel_ff_gain = config->pos_vel_ff_gain;
+    instance->speed_ff_gain = config->speed_ff_gain;
+    instance->fric_kinetic = config->fric_kinetic;
+    instance->fric_static = config->fric_static;
+    instance->fric_break_speed = config->fric_break_speed;
+    instance->target_vel_ff = 0.0f;
 
     PIDInit(&instance->motor_controller.current_PID, &config->controller_param_init_config.current_PID);
     PIDInit(&instance->motor_controller.speed_PID, &config->controller_param_init_config.speed_PID);
@@ -141,6 +150,17 @@ void MG310MotorSetRef(MG310MotorInstance *motor, float ref)
         motor->motor_controller.pid_ref = ref;
 }
 
+void MG310MotorSetVelFF(MG310MotorInstance *motor, float vel_ff)
+{
+    if (motor == NULL)
+        return;
+    const float lim = (motor->motor_controller.angle_PID.MaxOut > 0.0f)
+                          ? motor->motor_controller.angle_PID.MaxOut
+                          : 15.0f;
+    LIMIT_MIN_MAX(vel_ff, -lim, lim);
+    motor->target_vel_ff = vel_ff;
+}
+
 void MG310MotorDecodeAll(void)
 {
     for (uint8_t i = 0U; i < mg310_idx; i++)
@@ -159,14 +179,11 @@ void MG310MotorControl(void)
         MG310_Motor_Measure_s *measure = &motor->measure;
 
         float pid_ref = controller->pid_ref;
-        float pid_ref_original = pid_ref;
+        float vel_cmd = pid_ref; /* 速度环参考(位置环输出+速度前馈) */
         float pid_measure = 0.0f;
 
         if (setting->motor_reverse_flag == MOTOR_DIRECTION_REVERSE)
-        {
             pid_ref *= -1.0f;
-            pid_ref_original *= -1.0f;
-        }
 
         if (motor->stop_flag == MOTOR_ENALBED)
         {
@@ -178,13 +195,17 @@ void MG310MotorControl(void)
                     pid_measure = measure->total_angle;
 
                 pid_ref = PIDCalculate(&controller->angle_PID, pid_measure, pid_ref);
+                pid_ref += motor->pos_vel_ff_gain * motor->target_vel_ff;
+                LIMIT_MIN_MAX(pid_ref, -controller->angle_PID.MaxOut, controller->angle_PID.MaxOut);
             }
+            vel_cmd = pid_ref;
 
             if ((setting->close_loop_type & SPEED_LOOP) &&
                 (setting->outer_loop_type & (ANGLE_LOOP | SPEED_LOOP)))
             {
                 if ((setting->feedforward_flag & SPEED_FEEDFORWARD) && controller->speed_feedforward_ptr != NULL)
                     pid_ref += *controller->speed_feedforward_ptr;
+                vel_cmd = pid_ref;
 
                 if (setting->speed_feedback_source == OTHER_FEED && controller->other_speed_feedback_ptr != NULL)
                 {
@@ -193,17 +214,31 @@ void MG310MotorControl(void)
                 }
                 else
                 {
-                    /* 编码器测速窗口更新时刷新速度环,避免同一帧旧速度重复积分 */
-                    if (motor->encoder == NULL || measure->speed_updated)
-                    {
-                        pid_measure = measure->speed_rad_s;
-                        pid_ref = PIDCalculate(&controller->speed_PID, pid_measure, pid_ref);
-                    }
-                    else
-                    {
-                        pid_ref = controller->speed_PID.Output;
-                    }
+                    /* 200Hz刷新速度环; 测速每10ms更新一次, 帧间保持测速值, 与台架整定一致 */
+                    pid_measure = measure->speed_rad_s;
+                    pid_ref = PIDCalculate(&controller->speed_PID, pid_measure, pid_ref);
                 }
+
+                /* 速度前馈 + Stribeck 摩擦前馈 */
+                float fric = 0.0f;
+                if (motor->fric_kinetic > 0.0f)
+                {
+                    const float abs_cmd = fabsf(vel_cmd);
+                    const float ramp = (abs_cmd < 0.2f) ? (abs_cmd / 0.2f) : 1.0f;
+                    float mag = motor->fric_kinetic;
+                    if (motor->fric_static > motor->fric_kinetic)
+                    {
+                        const float width = (motor->fric_break_speed > 0.05f) ? motor->fric_break_speed : 0.05f;
+                        const float spd = fabsf(measure->speed_rad_s);
+                        const float blend = (spd < width) ? (1.0f - spd / width) : 0.0f;
+                        mag += (motor->fric_static - motor->fric_kinetic) * blend;
+                    }
+                    if (vel_cmd > 0.0f)
+                        fric = ramp * mag;
+                    else if (vel_cmd < 0.0f)
+                        fric = -ramp * mag;
+                }
+                pid_ref += motor->speed_ff_gain * vel_cmd + fric;
             }
 
             if ((setting->feedforward_flag & CURRENT_FEEDFORWARD) && controller->current_feedforward_ptr != NULL)
@@ -218,20 +253,10 @@ void MG310MotorControl(void)
         if (setting->feedback_reverse_flag == FEEDBACK_DIRECTION_REVERSE)
             pid_ref *= -1.0f;
 
-        /* 库仑摩擦前馈补偿(仅在使能闭环且目标超过触发阈值时叠加) */
-        if (motor->stop_flag == MOTOR_ENALBED &&
-            motor->feedforward_trigger_rad_s > 0.01f &&
-            fabsf(pid_ref_original) >= motor->feedforward_trigger_rad_s &&
-            motor->feedforward_rad_s > 0.01f)
-        {
-            float ff_pwm = motor->feedforward_rad_s * (float)MG310_PWM_DUTY_MAX / MG310_FF_RAD_S_FULL_SCALE;
-            if (pid_ref_original > 0.0f)
-                pid_ref += ff_pwm;
-            else
-                pid_ref -= ff_pwm;
-        }
-
-        LIMIT_MIN_MAX(pid_ref, -(float)MG310_PWM_DUTY_MAX, (float)MG310_PWM_DUTY_MAX);
+        const float out_limit = ((setting->close_loop_type & SPEED_LOOP) && controller->speed_PID.MaxOut > 0.0f)
+                                    ? controller->speed_PID.MaxOut
+                                    : (float)MG310_PWM_DUTY_MAX;
+        LIMIT_MIN_MAX(pid_ref, -out_limit, out_limit);
         int16_t output = (motor->stop_flag == MOTOR_STOP) ? 0 : (int16_t)pid_ref;
         motor->applied_pwm = (float)output;
 
@@ -252,7 +277,27 @@ void MG310MotorStop(MG310MotorInstance *motor)
 
     motor->stop_flag = MOTOR_STOP;
     motor->motor_controller.pid_ref = 0.0f;
+    motor->target_vel_ff = 0.0f;
     motor->applied_pwm = 0.0f;
+
+    PIDInstance *sp = &motor->motor_controller.speed_PID;
+    sp->Pout = 0.0f;
+    sp->Iout = 0.0f;
+    sp->ITerm = 0.0f;
+    sp->Dout = 0.0f;
+    sp->Output = 0.0f;
+    sp->Err = 0.0f;
+    sp->Last_Err = 0.0f;
+    sp->Last_ITerm = 0.0f;
+    sp->Ref = 0.0f;
+    PIDInstance *ap = &motor->motor_controller.angle_PID;
+    ap->Pout = 0.0f;
+    ap->Iout = 0.0f;
+    ap->ITerm = 0.0f;
+    ap->Dout = 0.0f;
+    ap->Output = 0.0f;
+    ap->Err = 0.0f;
+    ap->Ref = 0.0f;
 
     ApplyMG310Output(motor, 0);
     PCA9685Flush(motor->pca9685);
@@ -261,5 +306,8 @@ void MG310MotorStop(MG310MotorInstance *motor)
 void MG310MotorEnable(MG310MotorInstance *motor)
 {
     if (motor != NULL)
+    {
+        motor->target_vel_ff = 0.0f;
         motor->stop_flag = MOTOR_ENALBED;
+    }
 }

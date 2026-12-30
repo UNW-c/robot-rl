@@ -7,6 +7,10 @@
 #include "master_process.h"
 #include "can_comm.h"
 #include "bsp_log.h"
+#include "bsp_dwt.h"
+
+#define ROBOT_TARGET_VEL_MIN_DT_S     0.0005f /* [s] 过小时间间隔视为无效 */
+#define ROBOT_TARGET_VEL_TIMEOUT_S    0.05f   /* [s] 指令帧超时后速度前馈清零 */
 
 static Publisher_t *chassis_cmd_pub = NULL;
 static Subscriber_t *chassis_feed_sub = NULL;
@@ -16,6 +20,12 @@ static Chassis_Upload_Data_s chassis_feed_recv;
 
 static Master_Recv_Data_t *master_recv_data = NULL;
 static CANCommInstance *board_can_comm = NULL;
+
+/* 目标角速度前馈: 仅在收到新指令帧时按实际帧间隔差分, 帧间保持 */
+static float target_vel_ff[ROBOT_LOCAL_MOTOR_CNT];
+static float prev_target_angle[ROBOT_LOCAL_MOTOR_CNT];
+static uint32_t prev_target_us;
+static uint8_t have_prev_target;
 
 #if defined(ROBOT_BOARD_MASTER)
 static const attitude_t *master_imu_data = NULL;
@@ -89,8 +99,14 @@ void RobotCMDInit(void)
 void RobotCMDTask(void)
 {
     /* 1. 处理上位机下行8路目标角度, 按主/从板型偏移切片下发给本板chassis */
-#if ROBOT_MASTER_DIAGNOSTIC || ROBOT_SLAVE_DIAGNOSTIC
+#if ROBOT_MASTER_DIAGNOSTIC || ROBOT_SLAVE_DIAGNOSTIC || ROBOT_ENCODER_DIAGNOSTIC || ROBOT_MG310_FIXED || ROBOT_MG310_TUNE
     chassis_cmd_send.mode = CHASSIS_STOP;
+    have_prev_target = 0U;
+    for (uint8_t i = 0U; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
+    {
+        target_vel_ff[i] = 0.0f;
+        chassis_cmd_send.target_velocity[i] = 0.0f;
+    }
 #else
     if (master_recv_data != NULL && MasterCommIsOnline() && master_recv_data->rx_ok_cnt > 0U
 #if defined(ROBOT_BOARD_MASTER)
@@ -98,18 +114,60 @@ void RobotCMDTask(void)
 #endif
     )
     {
+        const uint8_t fresh = master_recv_data->updated;
+        const uint32_t now_us = (uint32_t)DWT_GetTimeline_us();
+        float dt = 0.0f;
+        if (have_prev_target)
+            dt = (float)(now_us - prev_target_us) * 1e-6f;
+
         chassis_cmd_send.mode = CHASSIS_ENABLE;
         for (uint8_t i = 0U; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
         {
-            chassis_cmd_send.target_angle[i] =
-                master_recv_data->motor_target_pos[ROBOT_MOTOR_CMD_OFFSET + i];
+            const float target = master_recv_data->motor_target_pos[ROBOT_MOTOR_CMD_OFFSET + i];
+            chassis_cmd_send.target_angle[i] = target;
+            if (fresh)
+            {
+                float vel = 0.0f;
+                if (have_prev_target && dt >= ROBOT_TARGET_VEL_MIN_DT_S && dt <= ROBOT_TARGET_VEL_TIMEOUT_S)
+                {
+                    vel = (target - prev_target_angle[i]) / dt;
+                    if (vel > ROBOT_TARGET_VEL_LIMIT_RAD_S)
+                        vel = ROBOT_TARGET_VEL_LIMIT_RAD_S;
+                    else if (vel < -ROBOT_TARGET_VEL_LIMIT_RAD_S)
+                        vel = -ROBOT_TARGET_VEL_LIMIT_RAD_S;
+                }
+                target_vel_ff[i] = vel;
+                prev_target_angle[i] = target;
+            }
+            chassis_cmd_send.target_velocity[i] = target_vel_ff[i];
         }
-        master_recv_data->updated = 0U;
+        if (fresh)
+        {
+            prev_target_us = now_us;
+            have_prev_target = 1U;
+            master_recv_data->updated = 0U;
+        }
+        else if (have_prev_target && dt > ROBOT_TARGET_VEL_TIMEOUT_S)
+        {
+            /* 指令帧中断: 清零前馈, 避免保持旧速度指令 */
+            have_prev_target = 0U;
+            for (uint8_t i = 0U; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
+            {
+                target_vel_ff[i] = 0.0f;
+                chassis_cmd_send.target_velocity[i] = 0.0f;
+            }
+        }
     }
     else
     {
         /* 上位机未上线或掉线时切入安全停机模式 */
         chassis_cmd_send.mode = CHASSIS_STOP;
+        have_prev_target = 0U;
+        for (uint8_t i = 0U; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
+        {
+            target_vel_ff[i] = 0.0f;
+            chassis_cmd_send.target_velocity[i] = 0.0f;
+        }
     }
 
 #endif
