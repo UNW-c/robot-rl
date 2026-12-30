@@ -4,7 +4,14 @@
 #include "general_def.h"
 #include <math.h>
 #include <string.h>
+#ifdef ROBOT_USE_VQF
+#include "vqf_lite.h"
+static VQFLite fusion;
+#else
+#include "QuaternionEKF.h"
+#endif
 
+enum { X, Y, Z };
 static INS_t INS;
 static IMU_Param_t IMU_Param;
 static BMI088Instance *bmi088_ins = NULL;
@@ -19,6 +26,7 @@ static float t = 0.0f;
 
 static void IMU_Param_Correction(IMU_Param_t *param, float gyro[3], float accel[3]);
 
+#ifndef ROBOT_USE_VQF
 static void InitQuaternion(float *init_q4)
 {
     float acc_init[3] = {0};
@@ -58,6 +66,8 @@ static void InitQuaternion(float *init_q4)
     init_q4[3] = axis_rot[2] * half_sin;
 }
 
+#endif
+
 attitude_t *INS_Init(BMI088_Init_Config_s *bmi088_cfg)
 {
     if (INS.init)
@@ -78,9 +88,14 @@ attitude_t *INS_Init(BMI088_Init_Config_s *bmi088_cfg)
     IMU_Param.Roll = 0.0f;
     IMU_Param.flag = 1U;
 
+#ifdef ROBOT_USE_VQF
+    const float acc_tau_s = 3.0f;
+    VQFInit(&fusion, INS_TASK_PERIOD * 0.001f, acc_tau_s);
+#else
     float init_quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f};
     InitQuaternion(init_quaternion);
     IMU_QuaternionEKF_Init(init_quaternion, 10.0f, 0.001f, 1000000.0f, 1.0f, 0.0f);
+#endif
 
     INS.AccelLPF = 0.0085f;
     INS.init = 1U;
@@ -98,7 +113,7 @@ void INS_Task(void)
 
     dt = DWT_GetDeltaT(&INS_DWT_Count);
     if (dt <= 0.0f || dt > 0.1f)
-        dt = 0.001f;
+        dt = INS_TASK_PERIOD * 0.001f;
     t += dt;
 
     if (!BMI088Acquire(bmi088_ins, &raw_data))
@@ -113,10 +128,17 @@ void INS_Task(void)
 
     IMU_Param_Correction(&IMU_Param, INS.attitude.Gyro, INS.attitude.Accel);
 
+#ifdef ROBOT_USE_VQF
+    VQFUpdate(&fusion, INS.attitude.Gyro, INS.attitude.Accel, dt);
+    memcpy(INS.q, fusion.q, sizeof(INS.q));
+    for (int i = 0; i < 3; ++i)
+        INS.attitude.Gyro[i] -= fusion.bias[i];
+#else
     IMU_QuaternionEKF_Update(INS.attitude.Gyro[X], INS.attitude.Gyro[Y], INS.attitude.Gyro[Z],
                              INS.attitude.Accel[X], INS.attitude.Accel[Y], INS.attitude.Accel[Z], dt);
 
     memcpy(INS.q, QEKF_INS.q, sizeof(QEKF_INS.q));
+#endif
 
     BodyFrameToEarthFrame(xb, INS.xn, INS.q);
     BodyFrameToEarthFrame(yb, INS.yn, INS.q);
@@ -126,15 +148,33 @@ void INS_Task(void)
     EarthFrameToBodyFrame(gravity, gravity_b, INS.q);
     for (uint8_t i = 0; i < 3U; ++i)
     {
+        INS.attitude.projected_gravity[i] = -gravity_b[i] / gravity[2];
         INS.MotionAccel_b[i] = (INS.attitude.Accel[i] - gravity_b[i]) * dt / (INS.AccelLPF + dt) +
                                INS.MotionAccel_b[i] * INS.AccelLPF / (INS.AccelLPF + dt);
     }
     BodyFrameToEarthFrame(INS.MotionAccel_b, INS.MotionAccel_n, INS.q);
 
+#ifdef ROBOT_USE_VQF
+    /* Publish Euler angles at 100 Hz, preserving the existing axis convention. */
+    static unsigned angle_countdown;
+    if (!angle_countdown)
+    {
+        const float pi = 3.14159265f;
+        float prev = INS.attitude.Yaw;
+        QuaternionToEularAngle(INS.q, &INS.attitude.Yaw, &INS.attitude.Pitch, &INS.attitude.Roll);
+        float delta = INS.attitude.Yaw - prev;
+        if (delta > pi) delta -= 2*pi;
+        if (delta < -pi) delta += 2*pi;
+        INS.attitude.YawTotalAngle += delta;
+        angle_countdown = 10U / INS_TASK_PERIOD;
+    }
+    --angle_countdown;
+#else
     INS.attitude.Yaw = QEKF_INS.Yaw;
     INS.attitude.Pitch = QEKF_INS.Pitch;
     INS.attitude.Roll = QEKF_INS.Roll;
     INS.attitude.YawTotalAngle = QEKF_INS.YawTotalAngle;
+#endif
 }
 
 void BodyFrameToEarthFrame(const float *vecBF, float *vecEF, float *q)

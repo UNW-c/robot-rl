@@ -35,7 +35,6 @@
 /* ============================================================================
  * FreeRTOS 任务周期与栈空间配置(STM32F103C8Tx, 20 KB RAM, Heap = 6144 B)
  * ============================================================================ */
-#define ROBOT_INS_TASK_PERIOD_MS    5U   /* [ms] 200 Hz，F103 软浮点 EKF 实测约 3.6~3.9 ms */
 #define ROBOT_MOTOR_TASK_PERIOD_MS  5U   /* [ms] 200 Hz 编码器解码 + 串级PID + PCA9685刷新 */
 #define ROBOT_CORE_TASK_PERIOD_MS   5U   /* [ms] 200 Hz 指令调度 + 主从CAN + 上位机回报 */
 #if defined(ROBOT_BOARD_MASTER)

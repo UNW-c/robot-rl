@@ -80,6 +80,7 @@ typedef struct
 static volatile BMI088InitDiag acc_diag, gyro_diag;
 static volatile uint32_t imu_attempts;
 static volatile uint8_t acc_first_id;
+static volatile uint8_t gyro_before_reset, gyro_after_reset, gyro_cs_low, gyro_cs_high;
 
 static void LogInitDiag(const char *name, const volatile BMI088InitDiag *diag)
 {
@@ -130,10 +131,23 @@ static uint8_t BMI088AccelInit(BMI088Instance *bmi088)
 
 static uint8_t BMI088GyroInit(BMI088Instance *bmi088)
 {
+    uint8_t whoami_check = 0;
+    SPIInstance *gyro = bmi088->spi_gyro;
+    /* Probe the chip-select levels at the MCU before the blocking ID reads. */
+    HAL_GPIO_WritePin(gyro->GPIOx, gyro->cs_pin, GPIO_PIN_RESET);
+    DWT_Delay(0.00001f);
+    gyro_cs_low = HAL_GPIO_ReadPin(gyro->GPIOx, gyro->cs_pin);
+    HAL_GPIO_WritePin(gyro->GPIOx, gyro->cs_pin, GPIO_PIN_SET);
+    DWT_Delay(0.00001f);
+    gyro_cs_high = HAL_GPIO_ReadPin(gyro->GPIOx, gyro->cs_pin);
+    BMI088GyroRead(bmi088, BMI088_GYRO_CHIP_ID, &whoami_check, 1U);
+    gyro_before_reset = whoami_check;
     BMI088GyroWriteSingleReg(bmi088, BMI088_GYRO_SOFTRESET, BMI088_GYRO_SOFTRESET_VALUE);
     DWT_Delay((float)BMI088_LONG_DELAY_TIME / 1000.0f);
 
-    uint8_t whoami_check = 0;
+    BMI088GyroRead(bmi088, BMI088_GYRO_CHIP_ID, &whoami_check, 1U);
+    gyro_after_reset = whoami_check;
+    DWT_Delay(0.001f);
     BMI088GyroRead(bmi088, BMI088_GYRO_CHIP_ID, &whoami_check, 1U);
     gyro_diag = (BMI088InitDiag){whoami_check, 0, BMI088_GYRO_CHIP_ID, BMI088_GYRO_CHIP_ID_VALUE, whoami_check};
     if (whoami_check != BMI088_GYRO_CHIP_ID_VALUE)
@@ -262,6 +276,8 @@ void BMI088CalibrateIMU(BMI088Instance *_bmi088)
 
             DWT_Delay(0.0005f);
             _bmi088->gNorm = 0.0f;
+            /* BMI088Acquire subtracts gyro_offset; publish only the final mean. */
+            float gyro_sum[3] = {0};
             for (uint8_t i = 0; i < 3U; i++)
                 _bmi088->gyro_offset[i] = 0.0f;
 
@@ -271,7 +287,7 @@ void BMI088CalibrateIMU(BMI088Instance *_bmi088)
                 gNormTemp = NormOf3d(raw_data.acc);
                 _bmi088->gNorm += gNormTemp;
                 for (uint8_t ii = 0; ii < 3U; ii++)
-                    _bmi088->gyro_offset[ii] += raw_data.gyro[ii];
+                    gyro_sum[ii] += raw_data.gyro[ii];
 
                 if (i == 0U)
                 {
@@ -312,7 +328,7 @@ void BMI088CalibrateIMU(BMI088Instance *_bmi088)
 
             _bmi088->gNorm /= (float)cali_times;
             for (uint8_t i = 0; i < 3U; ++i)
-                _bmi088->gyro_offset[i] /= (float)cali_times;
+                _bmi088->gyro_offset[i] = gyro_sum[i] / (float)cali_times;
             _bmi088->temperature = raw_data.temperature;
         } while (gNormDiff > 0.5f ||
                  fabsf(_bmi088->gNorm - 9.8f) > 0.5f ||

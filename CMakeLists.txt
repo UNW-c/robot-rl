@@ -168,11 +168,18 @@ set(CMSIS_DSP_SOURCES
     Drivers/CMSIS/DSP/Source/CommonTables/arm_common_tables.c
 )
 
+option(ROBOT_USE_VQF "Use six-axis VQF Lite instead of quaternion EKF" ON)
+if(ROBOT_USE_VQF)
+    add_compile_definitions(ROBOT_USE_VQF)
+    set(FUSION_SOURCES modules/imu/vqf_lite.c)
+else()
+    set(FUSION_SOURCES modules/algorithm/kalman_filter.c modules/algorithm/QuaternionEKF.c)
+endif()
+
 set(MODULE_SOURCES
     modules/algorithm/controller.c
     modules/algorithm/user_lib.c
-    modules/algorithm/kalman_filter.c
-    modules/algorithm/QuaternionEKF.c
+    ${FUSION_SOURCES}
     modules/algorithm/crc8.c
     modules/algorithm/crc16.c
     modules/encoder/encoder.c

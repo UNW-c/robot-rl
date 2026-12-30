@@ -3,13 +3,12 @@
 
 #include <stdint.h>
 #include "bmi088.h"
-#include "QuaternionEKF.h"
 
-#define X 0
-#define Y 1
-#define Z 2
-
-#define INS_TASK_PERIOD 1
+#ifdef ROBOT_USE_VQF
+#define INS_TASK_PERIOD 2U
+#else
+#define INS_TASK_PERIOD 5U
+#endif
 
 typedef struct
 {
@@ -19,6 +18,7 @@ typedef struct
     float Pitch;         /* [rad]   俯仰角 */
     float Yaw;           /* [rad]   偏航角 */
     float YawTotalAngle; /* [rad]   偏航累计角度 */
+    float projected_gravity[3]; /* body-frame unit down, not part of UART frame */
 } attitude_t;
 
 typedef struct

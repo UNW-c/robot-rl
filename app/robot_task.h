@@ -18,6 +18,8 @@
 
 #if defined(ROBOT_BOARD_MASTER)
 #include "ins_task.h"
+#define ROBOT_INS_TASK_PERIOD_MS INS_TASK_PERIOD
+static volatile uint32_t ins_cost_us, ins_peak_us, ins_overruns, ins_cycles;
 static osThreadId insTaskHandle = NULL;
 static void StartINSTASK(void const *argument);
 #endif
@@ -98,8 +100,13 @@ __attribute__((noreturn)) static void StartINSTASK(void const *argument)
         uint32_t start_us = (uint32_t)(DWT_GetTimeline_us());
         INS_Task();
         uint32_t cost_us = (uint32_t)(DWT_GetTimeline_us()) - start_us;
-        if (cost_us > (uint32_t)ROBOT_INS_TASK_PERIOD_MS * 1000U)
+        ins_cost_us = cost_us;
+        if (cost_us > ins_peak_us)
+            ins_peak_us = cost_us;
+        ++ins_cycles;
+        if (cost_us >= (uint32_t)ROBOT_INS_TASK_PERIOD_MS * 1000U)
         {
+            ++ins_overruns;
             LOGWARNING("[rtos] INS task overrun: %lu us", (unsigned long)cost_us);
             /* 超时后跳过积压周期，给低优先级任务留出执行时间。 */
             osDelay(1U);
