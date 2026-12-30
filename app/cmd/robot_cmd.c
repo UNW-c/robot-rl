@@ -89,7 +89,7 @@ void RobotCMDInit(void)
 void RobotCMDTask(void)
 {
     /* 1. 处理上位机下行8路目标角度, 按主/从板型偏移切片下发给本板chassis */
-#if ROBOT_MASTER_DIAGNOSTIC
+#if ROBOT_MASTER_DIAGNOSTIC || ROBOT_SLAVE_DIAGNOSTIC
     chassis_cmd_send.mode = CHASSIS_STOP;
 #else
     if (master_recv_data != NULL && MasterCommIsOnline() && master_recv_data->rx_ok_cnt > 0U

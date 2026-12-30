@@ -289,28 +289,45 @@ void ChassisTask(void)
     (void)PubPushMessage(chassis_pub, &chassis_feedback_data);
 }
 
-#if defined(ROBOT_BOARD_MASTER) && ROBOT_MASTER_DIAGNOSTIC
+#if ROBOT_MASTER_DIAGNOSTIC || ROBOT_SLAVE_DIAGNOSTIC
 /* A SWD override lasts only until the next reset. */
+#if defined(ROBOT_BOARD_MASTER)
 enum { BENCH_OFF, BENCH_PWM, BENCH_DIR_A, BENCH_DIR_B, BENCH_RESTORE };
+enum { BENCH_CHANNELS = 3U * ROBOT_LOCAL_MOTOR_CNT };
+#else
+enum { BENCH_OFF, BENCH_PWM, BENCH_PWM_REVERSE, BENCH_RESTORE };
+enum { BENCH_CHANNELS = 2U * ROBOT_LOCAL_MOTOR_CNT };
+#define ROBOT_BENCH_START_MODE BENCH_PWM
+#endif
 static volatile uint32_t pwm_test_request = ROBOT_BENCH_START_MODE;
 static volatile uint32_t pwm_test_active, pwm_test_error;
 static volatile uint8_t pwm_test_prescale;
 
 static int BenchDuty(uint32_t mode)
 {
+#if defined(ROBOT_BOARD_MASTER)
     static const uint8_t dir_a[ROBOT_LOCAL_MOTOR_CNT] = {1U, 0U, 1U, 0U};
     static const uint8_t brake_a[ROBOT_LOCAL_MOTOR_CNT] = {0U, 1U, 1U, 0U};
     const int pin_test = mode == BENCH_DIR_A || mode == BENCH_DIR_B;
     const uint8_t invert = mode == BENCH_DIR_B;
+#endif
     static const uint8_t high_percent[ROBOT_LOCAL_MOTOR_CNT] = {20U, 40U, 60U, 80U};
-    uint8_t regs[12U * 4U] = {0};
+    uint8_t regs[BENCH_CHANNELS * 4U] = {0};
     for (unsigned i = 0; i < ROBOT_LOCAL_MOTOR_CNT; ++i)
     {
-        uint16_t duty = mode == BENCH_PWM ? (PCA9685_PWM_FULL_SCALE * high_percent[i] + 50U) / 100U
-                                          : PCA9685_PWM_FULL_SCALE;
+        const uint16_t duty = (PCA9685_PWM_FULL_SCALE * high_percent[i] + 50U) / 100U;
+#if defined(ROBOT_BOARD_MASTER)
         PCA9685SetPinLevel(board_pca9685, bm50_ch_map[i].dir_ch, pin_test ? (dir_a[i] ^ invert) : 1U);
         PCA9685SetPinLevel(board_pca9685, bm50_ch_map[i].brake_ch, pin_test ? (brake_a[i] ^ invert) : 0U);
-        PCA9685SetDuty12Bit(board_pca9685, bm50_ch_map[i].pwm_ch, duty);
+        PCA9685SetDuty12Bit(board_pca9685, bm50_ch_map[i].pwm_ch,
+                            mode == BENCH_PWM ? duty : PCA9685_PWM_FULL_SCALE);
+#else
+        /* DRV8701E: EN low stops the output. Change PH only with EN low. */
+        if (mode != BENCH_OFF)
+            PCA9685SetPinLevel(board_pca9685, mg310_ch_map[i].ph_ch,
+                               (i % 2U) == (mode == BENCH_PWM_REVERSE));
+        PCA9685SetDuty12Bit(board_pca9685, mg310_ch_map[i].pwm_ch, mode == BENCH_OFF ? 0U : duty);
+#endif
     }
     PCA9685Flush(board_pca9685);
     IICAccessMem(board_pca9685->iic, PCA9685_REG_LED0_ON_L, regs, sizeof(regs), IIC_READ_MEM, 1U);
@@ -325,7 +342,7 @@ static int BenchPwmActive(void)
     const uint32_t request = pwm_test_request;
     if (pwm_test_active == BENCH_OFF && request == BENCH_OFF)
         return 0;
-    if (request >= BENCH_PWM && request <= BENCH_DIR_B &&
+    if (request >= BENCH_PWM && request < BENCH_RESTORE &&
         chassis_cmd_recv.mode == CHASSIS_STOP && pwm_test_active != BENCH_RESTORE)
     {
         if (pwm_test_active == request)
@@ -346,7 +363,7 @@ static int BenchPwmActive(void)
     }
     pwm_test_request = BENCH_OFF;
     /* Force a physical retry even if the cache already says STOP. */
-    board_pca9685->dirty_mask |= 0x0FFFU;
+    board_pca9685->dirty_mask |= (1U << BENCH_CHANNELS) - 1U;
     if (!BenchDuty(BENCH_OFF))
     {
         pwm_test_error = 3U;
@@ -369,6 +386,10 @@ void ChassisMotorControlTask(void)
     BM50MotorControl();
 #elif defined(ROBOT_BOARD_SLAVE)
     MG310MotorDecodeAll();
+#if ROBOT_SLAVE_DIAGNOSTIC
+    if (BenchPwmActive())
+        return;
+#endif
     MG310MotorControl();
 #endif
 }
