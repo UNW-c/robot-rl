@@ -38,8 +38,12 @@
 #define ROBOT_MOTOR_TASK_PERIOD_MS  5U   /* [ms] 200 Hz 编码器解码 + 串级PID + PCA9685刷新 */
 #define ROBOT_CORE_TASK_PERIOD_MS   5U   /* [ms] 200 Hz 指令调度 + 主从CAN + 上位机回报 */
 #if defined(ROBOT_BOARD_MASTER)
-/* 主机台架诊断：PA10 常亮，禁止本机电机使能。 */
-#define ROBOT_MASTER_DIAGNOSTIC 1
+/* 正式主机走上位机控制逻辑。仅断开电机及动力电源后台架诊断才可置 1。 */
+#define ROBOT_MASTER_DIAGNOSTIC 0
+#if ROBOT_MASTER_DIAGNOSTIC
+/* 诊断模式默认停止，可选 BENCH_PWM、BENCH_DIR_A 或 BENCH_DIR_B。 */
+#define ROBOT_BENCH_START_MODE BENCH_OFF
+#endif
 #endif
 #define ROBOT_DAEMON_TASK_PERIOD_MS 10U  /* [ms] 100 Hz 离线看门狗检测 */
 

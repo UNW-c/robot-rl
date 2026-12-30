@@ -166,9 +166,6 @@ __attribute__((noreturn)) static void StartDAEMONTASK(void const *argument)
     LOGINFO("[rtos] DAEMON task start (period=%u ms)", (unsigned)ROBOT_DAEMON_TASK_PERIOD_MS);
 
     uint32_t last_wake = osKernelSysTick();
-#if defined(ROBOT_BOARD_MASTER) && !ROBOT_MASTER_DIAGNOSTIC
-    uint8_t led_div = 0U;
-#endif
     for (;;)
     {
         DaemonTask();
@@ -176,14 +173,6 @@ __attribute__((noreturn)) static void StartDAEMONTASK(void const *argument)
 #if ROBOT_MASTER_DIAGNOSTIC
         led_readback = HAL_GPIO_ReadPin(led_GPIO_Port, led_Pin);
         daemon_cycles++;
-#elif defined(ROBOT_BOARD_MASTER)
-        /* 主机保留 1 Hz 心跳灯，从机 PA10 常亮。 */
-        led_div++;
-        if (led_div >= 50U)
-        {
-            led_div = 0U;
-            HAL_GPIO_TogglePin(led_GPIO_Port, led_Pin);
-        }
 #endif
 
         osDelayUntil(&last_wake, ROBOT_DAEMON_TASK_PERIOD_MS);
